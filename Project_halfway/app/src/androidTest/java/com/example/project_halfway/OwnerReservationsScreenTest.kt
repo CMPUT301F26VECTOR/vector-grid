@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -106,5 +107,38 @@ class OwnerReservationsScreenTest {
         composeRule.onNodeWithTag("reservations_card").performClick()
 
         assertTrue(pressed)
+    }
+
+    //US 02.08.01: As a campsite owner, I want to reject a reservation.
+
+    @Test
+    fun ownerCanClickRejectButtonOnActiveReservation() {
+        var rejectedId: String? = null
+        val row = OwnerReservationRow(
+            reservation = Reservation(
+                id = "res123",
+                entrantId = "e1",
+                lotteryId = "l1",
+                campsiteId = "c1",
+                startDate = "2026-07-20",
+                endDate = "2026-07-22",
+                createdAt = 1L,
+                status = Reservation.STATUS_ACTIVE
+            ),
+            entrantName = "Alex Smith",
+            campsiteName = "Site 56A"
+        )
+
+        composeRule.setContent {
+            OwnerReservationsList(
+                rows = listOf(row),
+                today = "2026-07-15",
+                onReject = { rId, _, _ -> rejectedId = rId }
+            )
+        }
+
+        // Click the Reject button on the card
+        composeRule.onNodeWithTag("reject_button_res123").performClick()
+        assertEquals("res123", rejectedId)
     }
 }
