@@ -71,6 +71,61 @@ object ReservationRepository {
     }
 
     /**
+     * Cancels an entrant's active reservation (US 01.07.01).
+     * Only the signed-in entrant can cancel their own reservation.
+     */
+    fun cancelReservation(
+        reservationId: String,
+        entrantId: String,
+        onDone: (Boolean) -> Unit
+    ) {
+        val currentUserId = FirebaseSecurity.auth.currentUser?.uid
+
+        if (reservationId.isBlank() ||
+            entrantId.isBlank() ||
+            currentUserId != entrantId
+        ) {
+            onDone(false)
+            return
+        }
+
+        val today = java.text.SimpleDateFormat(
+            "yyyy-MM-dd", java.util.Locale.CANADA
+        ).format(java.util.Date())
+
+        val document = reservations().document(reservationId)
+
+        FirebaseSecurity.db.runTransaction { transaction ->
+            val snapshot = transaction.get(document)
+
+            val reservation = snapshot.data?.let {
+                Reservation.fromMap(snapshot.id, it)
+            }
+
+            if (reservation == null ||
+                reservation.entrantId != entrantId ||
+                !reservation.isActive(today)
+            ) {
+                false
+            } else {
+                transaction.update(
+                    document,
+                    mapOf(
+                        "status" to Reservation.STATUS_CANCELLED,
+                        "cancelledAt" to System.currentTimeMillis()
+                    )
+                )
+                true
+            }
+        }.addOnSuccessListener { cancelled ->
+            onDone(cancelled)
+        }.addOnFailureListener {
+            println("Cancelling reservation failed: ${it.message}")
+            onDone(false)
+        }
+    }
+
+    /**
      * Saves a new reservation.
      *
      * @param reservation the reservation to save

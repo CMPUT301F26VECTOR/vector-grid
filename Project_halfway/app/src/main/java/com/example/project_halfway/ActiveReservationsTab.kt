@@ -23,15 +23,13 @@ import java.util.Locale
 fun ActiveReservationsTab() {
     val entrantId = FirebaseSecurity.auth.currentUser?.uid ?: ""
 
-    val reservations = remember {
-        mutableStateListOf<Reservation>()
-    }
-
-    val campsiteNames = remember {
-        mutableStateMapOf<String, String>()
-    }
-
+    val reservations = remember { mutableStateListOf<Reservation>() }
+    val campsiteNames = remember { mutableStateMapOf<String, String>() }
     var loading by remember { mutableStateOf(true) }
+    // Reservation cancellation (US 01.07.01)
+    var cancellingReservation by remember { mutableStateOf<Reservation?>(null) }
+    var cancelling by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
 
     val today = SimpleDateFormat(
         "yyyy-MM-dd", Locale.CANADA
@@ -76,6 +74,21 @@ fun ActiveReservationsTab() {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        message?.let {
+            Text(
+                text = it,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        if (cancelling) {
+            Text(
+                "Cancelling reservation...",
+                color = Color.White
+            )
+        }
+
         if (entrantId.isBlank()) {
             Text("Please sign in first", color = Color.White)
         } else if (loading) {
@@ -91,16 +104,56 @@ fun ActiveReservationsTab() {
             ActiveReservationCard(
                 reservation = reservation,
                 campsiteName = campsiteNames[reservation.campsiteId]
-                    ?: "Campsite"
+                    ?: "Campsite",
+                onCancel = {
+                    if (!cancelling) {
+                        cancellingReservation = reservation
+                    }
+                }
+            )
+        }
+        // Confirm cancellation before updating Firebase (US 01.07.01)
+        cancellingReservation?.let { reservation ->
+            CancellationConfirmationDialog(
+                campsiteName = campsiteNames[reservation.campsiteId]
+                    ?: "Campsite",
+
+                onConfirm = {
+                    cancellingReservation = null
+                    cancelling = true
+                    message = null
+
+                    ReservationRepository.cancelReservation(
+                        reservationId = reservation.id,
+                        entrantId = entrantId
+                    ) { success ->
+                        cancelling = false
+
+                        if (success) {
+                            reservations.removeAll {
+                                it.id == reservation.id
+                            }
+                            message = "Reservation cancelled successfully."
+                        } else {
+                            message = "Could not cancel reservation. Try again."
+                        }
+                    }
+                },
+
+                onDismiss = {
+                    cancellingReservation = null
+                }
             )
         }
     }
 }
 
+
 @Composable
 fun ActiveReservationCard(
     reservation: Reservation,
-    campsiteName: String
+    campsiteName: String,
+    onCancel: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -116,6 +169,18 @@ fun ActiveReservationCard(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFC62828),
+                    contentColor = Color.White
+                )
+            ) {
+                Text("Cancel reservation")
+            }
 
             Text("Start date: ${reservation.startDate}")
             Text("End date: ${reservation.endDate}")
