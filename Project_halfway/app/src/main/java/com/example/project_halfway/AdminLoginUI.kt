@@ -142,29 +142,8 @@ fun AdminLoginScreenUI (
                 Text(text = "SIGN IN ")
 
             }
-//            Spacer(modifier = Modifier.width(50.dp))
 
-            //Create Account
-//            Button(
-//                modifier = Modifier.weight(1f)
-//                    .width(40.dp)
-//                    .height(40.dp),
-//                onClick = {
-//                    val intent  = Intent(
-//                        context,
-//                        EntrantHomeScreenClass::class.java
-//                    )
-//                    context.startActivity(intent)
-//
-//                },
-//                colors = ButtonDefaults.buttonColors(
-//                    containerColor = Color(0xff566C11)
-//                )
-//
-//            ){
-//                Text(text = "Create Account")
-//
-//            }
+
         }
 
         Text(text=loginMessage)

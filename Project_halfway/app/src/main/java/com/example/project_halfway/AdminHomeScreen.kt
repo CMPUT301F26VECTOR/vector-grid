@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun AdminHomeScreen () {
+fun AdminHomeScreen (onSignOut:()->Unit={}) {
     //this design is taken exaclty from the auth gate we implemented
     // it design is same
     var myScreen by remember{ mutableStateOf("home") }
@@ -173,6 +173,19 @@ fun AdminHomeScreen () {
                         text = "Owner Message Logs",
                         fontSize = 16.sp
                     )
+                }
+                Spacer(modifier = Modifier.height(60.dp))
+                Button(
+                    onClick = {
+
+                        onSignOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppGreen
+                    )
+                ){
+                    Text(text = "SignOut",
+                        fontSize = 15.sp)
                 }
             }
         }
