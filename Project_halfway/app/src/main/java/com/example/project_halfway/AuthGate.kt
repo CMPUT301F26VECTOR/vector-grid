@@ -133,7 +133,12 @@ fun AuthGate() {
             }
         )
 
-        "homeAdminScreen"->AdminHomeScreen()
+        "homeAdminScreen"->AdminHomeScreen(
+            onSignOut ={
+                FirebaseSecurity.adminAuth.signOut()
+                screen = "welcome"
+            }
+        )
 
     }
 
