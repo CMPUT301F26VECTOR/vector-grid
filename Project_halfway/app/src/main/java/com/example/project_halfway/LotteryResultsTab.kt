@@ -486,6 +486,7 @@ private fun BookingPeriodPicker(
             !availabilityLoading &&
             !availabilityError &&
             rulesAgreed
+    
 
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
