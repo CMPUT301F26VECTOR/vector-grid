@@ -1,42 +1,68 @@
 package com.example.project_halfway
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Tests for CampsiteQr: making the QR text and reading the campsite id back
- * from scanned codes, including codes that are not campsite codes.
+ * Unit tests for the campsite QR code (US 02.02.01): the link it holds, reading
+ * the campsite id back, and that each campsite gets its own code.
+ * No Android needed (ZXing is plain Java).
  *
- * Used for US 01.12.01.
- *
- * **AI assistance (Parneet Kaur):** this code was written with Claude; Parneet tested it and checked that it works.
+ * **AI assistance (Samarth Sathya Karthik):** these tests were implemented using
+ * Claude AI; Samarth ran them and checked that they pass.
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  */
 class CampsiteQrTest {
 
     @Test
-    fun textFor_addsThePrefix() {
-        assertEquals("campermax://campsite/Xy7Kp2LmQ9", CampsiteQr.textFor("Xy7Kp2LmQ9"))
+    fun theLinkHoldsTheCampsiteId() {
+        assertEquals("campermax://campsite/abc123", CampsiteQr.linkFor("abc123"))
     }
 
     @Test
-    fun campsiteIdFrom_readsBackTheId() {
-        assertEquals("Xy7Kp2LmQ9", CampsiteQr.campsiteIdFrom(CampsiteQr.textFor("Xy7Kp2LmQ9")))
+    fun theCampsiteIdCanBeReadBack() {
+        assertEquals("abc123", CampsiteQr.campsiteIdFrom(CampsiteQr.linkFor("abc123")))
     }
 
     @Test
-    fun campsiteIdFrom_acceptsAPlainId() {
-        assertEquals("Xy7Kp2LmQ9", CampsiteQr.campsiteIdFrom("  Xy7Kp2LmQ9 "))
-    }
-
-    @Test
-    fun campsiteIdFrom_rejectsOtherCodes() {
-        assertNull(CampsiteQr.campsiteIdFrom("https://www.ualberta.ca/events"))
-        assertNull(CampsiteQr.campsiteIdFrom("hello world"))
-        assertNull(CampsiteQr.campsiteIdFrom(""))
+    fun otherCodesAreNotCampsites() {
+        assertNull(CampsiteQr.campsiteIdFrom("https://example.com"))
         assertNull(CampsiteQr.campsiteIdFrom(CampsiteQr.PREFIX))
+    }
+
+    @Test
+    fun brokenOrForeignTextIsNotACampsite() {
         assertNull(CampsiteQr.campsiteIdFrom(null))
+        assertNull(CampsiteQr.campsiteIdFrom(""))
+        assertNull(CampsiteQr.campsiteIdFrom("hello world"))
+        assertNull(CampsiteQr.campsiteIdFrom("Xy7Kp2LmQ9"))
+        assertNull(CampsiteQr.campsiteIdFrom("https://www.ualberta.ca/events"))
+        // These would break a Firestore document path
+        assertNull(CampsiteQr.campsiteIdFrom(CampsiteQr.PREFIX + "abc/def"))
+        assertNull(CampsiteQr.campsiteIdFrom(CampsiteQr.PREFIX + "abc def"))
+        assertNull(CampsiteQr.campsiteIdFrom(CampsiteQr.PREFIX + "abc:def"))
+    }
+
+    @Test
+    fun spacesAroundTheLinkAreIgnored() {
+        assertEquals("abc123", CampsiteQr.campsiteIdFrom("  campermax://campsite/abc123\n"))
+    }
+
+    @Test
+    fun differentCampsitesGetDifferentCodes() {
+        val first = CampsiteQr.matrixFor(CampsiteQr.linkFor("abc123"), 200)
+        val second = CampsiteQr.matrixFor(CampsiteQr.linkFor("xyz789"), 200)
+        assertNotEquals(first, second)
+    }
+
+    @Test
+    fun theSameCampsiteAlwaysGetsTheSameCode() {
+        val first = CampsiteQr.matrixFor(CampsiteQr.linkFor("abc123"), 200)
+        val again = CampsiteQr.matrixFor(CampsiteQr.linkFor("abc123"), 200)
+        assertEquals(first, again)
+        assertEquals(200, first.width)
     }
 }

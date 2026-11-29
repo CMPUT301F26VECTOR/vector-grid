@@ -396,16 +396,12 @@ fun EntrantHomeScreenUI(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Parneet: card for scanning a campsite's QR code (US 01.12.01)
+        // Card for scanning a campsite's QR code (US 01.12.01, US 02.02.01)
         HomeCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "Scan QR Code",
-            subtitle = "Scan a campsite poster to see its details",
-            onClick = {
-                QrScanner.scanAndOpen(context) { error ->
-                    Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
-                }
-            }
+            subtitle = "Scan a campsite poster or import its QR code image",
+            onClick = { context.startActivity(Intent(context, ScanQrActivity::class.java)) }
         )
         Spacer(modifier = Modifier.height(12.dp))
 
