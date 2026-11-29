@@ -1,24 +1,15 @@
 package com.example.project_halfway
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,16 +19,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.modifier.modifierLocalOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 
 
+/**
+ * The admin's list of every uploaded campsite and profile image, where one can
+ * be deleted.
+ *
+ * Outstanding issues: deleting doesn't ask first, an image doesn't say what it
+ * belongs to, and a loading error isn't shown.
+ *
+ * @param toback called to return to the admin home
+ */
 @Composable
 fun ImagesListUI (toback: ()->Unit) {
     var Images by remember { mutableStateOf<List<ImageAdmin>>(emptyList()) }
@@ -58,32 +53,27 @@ fun ImagesListUI (toback: ()->Unit) {
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(10.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally){
-        Spacer(modifier = Modifier.height(32.dp))
-        Text(text = "Uploaded Images",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(12.dp))
-        if (loading){Text(text ="Loading....")}
+    AdminScreen(title = "Uploaded Images", toback = toback) {
+        if (loading){ AdminMessage("Loading....") }
         if (!loading && Images.isEmpty()&& message.isBlank()){
-            Text("No Uploaded images found")
+            AdminMessage("No Uploaded images found")
         }
 
-        LazyColumn(modifier = Modifier.weight(1f)) {
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(Images){image->
-                Row(modifier = Modifier.fillMaxWidth()
-                    .padding(vertical = 7.dp),
+                AdminCard {
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ){
                     AsyncImage(
                         model = image.imageURL,
                         contentDescription = "Image",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(140.dp)
+                        modifier = Modifier.size(140.dp).clip(RoundedCornerShape(12.dp))
                     )
-                    IconButton(
+                    AdminDeleteButton(
+                        description = "Delete Image",
                         onClick = {
                             AdminRepository.ImageDelete(
                                 image = image,
@@ -106,26 +96,11 @@ fun ImagesListUI (toback: ()->Unit) {
                                 }
                             )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = "Delete Image"
-                        )
-                    }
+                    )
 
-            }
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
+                }
+                }
             }
         }
-
-    Button(
-        onClick = toback
-    ){
-        Text(text ="Go Back")
     }
-    }
-
-
-
 }

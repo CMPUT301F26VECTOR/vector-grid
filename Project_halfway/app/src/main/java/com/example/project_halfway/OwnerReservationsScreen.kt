@@ -48,9 +48,10 @@ import java.util.Locale
  * loaded again every time the screen opens, so it shows new reservations and
  * cancellations.
  *
- * Outstanding issues: the Cancelled tab stays empty until entrants can cancel
- * (US 01.07.01) and owners can reject (US 02.08.01). Guests only show when the
- * reservation has a guest count.
+ * Reject (US 02.08.01) marks the reservation as rejected and loads the list
+ * again, so it moves to the Cancelled tab.
+ *
+ * Outstanding issues: guests only show when the reservation has a guest count.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.
@@ -61,6 +62,8 @@ import java.util.Locale
  * @param onBackClick called when the back arrow is pressed
  * @param loadReservations loads the rows to show; loadOwnerReservations by
  * default, and replaced in tests so they don't need Firestore
+ * @param reject rejects a reservation (its id, entrant id and campsite id) and says
+ * whether it worked; ReservationRepository.rejectReservation by default
  */
 @Composable
 fun OwnerReservationsScreen(
@@ -68,11 +71,18 @@ fun OwnerReservationsScreen(
     onBackClick: () -> Unit = {},
     loadReservations: (String, (List<OwnerReservationRow>) -> Unit) -> Unit = { id, onResult ->
         loadOwnerReservations(id, onResult)
+    },
+    reject: (String, String, String, (Boolean) -> Unit) -> Unit = { reservationId, entrantId, campsiteId, onDone ->
+        ReservationRepository.rejectReservation(reservationId, entrantId, campsiteId, onDone)
     }
 ) {
     // The rows loaded so far, and whether Firestore has answered yet
     var rows by remember { mutableStateOf(listOf<OwnerReservationRow>()) }
     var loading by remember { mutableStateOf(true) }
+
+    // Shown when rejecting fails; rejecting is true until Firestore answers
+    var message by remember { mutableStateOf("") }
+    var rejecting by remember { mutableStateOf(false) }
 
     // Runs once when the screen opens
     LaunchedEffect(ownerId) {
@@ -85,7 +95,22 @@ fun OwnerReservationsScreen(
     OwnerReservationsList(
         rows = rows,
         loading = loading,
-        onBackClick = onBackClick
+        onBackClick = onBackClick,
+        message = message,
+        onReject = { reservationId, entrantId, campsiteId ->
+            if (!rejecting) {
+                rejecting = true
+                message = ""
+                reject(reservationId, entrantId, campsiteId) { worked ->
+                    rejecting = false
+                    if (worked) {
+                        loadReservations(ownerId) { result -> rows = result }
+                    } else {
+                        message = "Could not reject the reservation, please try again."
+                    }
+                }
+            }
+        }
     )
 }
 
@@ -171,6 +196,8 @@ fun cancelledByText(reservation: Reservation): String {
  * @param loading true until Firestore has answered
  * @param onBackClick called when the back arrow is pressed
  * @param today today's date as YYYY-MM-DD; tests pass a fixed date
+ * @param onReject called with the reservation, entrant and campsite ids when Reject is pressed
+ * @param message an error to show under the tabs, or "" for none
  */
 @Composable
 fun OwnerReservationsList(
@@ -178,7 +205,8 @@ fun OwnerReservationsList(
     loading: Boolean = false,
     onBackClick: () -> Unit = {},
     today: String = LocalDate.now().toString(),
-    onReject: (String, String,String) -> Unit = {_,_,_ ->}// reservationId, entrantId, campsiteId
+    onReject: (String, String,String) -> Unit = {_,_,_ ->},// reservationId, entrantId, campsiteId
+    message: String = ""
 ) {
     // Which tab is open; Active is first, like the mockup
     var tab by remember { mutableStateOf(ReservationTab.ACTIVE) }
@@ -222,6 +250,14 @@ fun OwnerReservationsList(
             }
         }
         Spacer(Modifier.height(12.dp))
+
+        if (message.isNotEmpty()) {
+            Text(
+                message,
+                color = Color.White,
+                modifier = Modifier.padding(start = 8.dp, bottom = 8.dp).testTag("reservations_message")
+            )
+        }
 
         // Only the rows for the open tab
         val shown = reservationsForTab(rows, tab, today)

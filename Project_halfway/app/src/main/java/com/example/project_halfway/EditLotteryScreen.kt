@@ -36,7 +36,7 @@ import java.time.ZoneOffset
  *
  * First it lists the lotteries this campsite is in. The owner taps one, and
  * the same LotterySettingsForm used by Create Lottery opens, filled in with
- * that lottery's registration period, booking period, number of winners and
+ * that lottery's name, registration period, booking period, number of winners and
  * waiting list limit, plus checkboxes for which campsites are in it.
  * Save checks the changes and writes only those fields to Firestore, so the
  * waiting list and any winners stay as they are. Entrants see the new values
@@ -45,8 +45,7 @@ import java.time.ZoneOffset
  * Once the winners have been drawn the lottery can't be changed: the screen
  * says so and Save is turned off.
  *
- * Outstanding issues: lotteries have no name in the model yet, so there is no
- * name to edit. Two owners editing the same lottery at once: the last save wins.
+ * Outstanding issues: two owners editing the same lottery at once: the last save wins.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.
@@ -93,7 +92,13 @@ fun EditLotteryScreen(
             lottery = chosen,
             ownerCampsites = ownerCampsites,
             save = save,
-            onBackToList = { editing = null }
+            onBackToList = {
+                editing = null
+                // Load again, so the list and the form show what was just saved
+                if (initialLotteries.isEmpty()) {
+                    LotteryRepository.getLotteriesForCampsite(campsiteId) { found -> lotteries = found }
+                }
+            }
         )
     }
 }
@@ -125,7 +130,8 @@ private fun LotteryPicker(lotteries: List<Lottery>, onPick: (Lottery) -> Unit) {
                     lotterySettingsFrom(lottery).registrationEnd
                 )
                 val drawn = if (lottery.isDrawn) " (drawn)" else ""
-                Text("Registration: $period$drawn", color = AppGreen)
+                val title = if (lottery.name.isBlank()) "" else "${lottery.name} - "
+                Text("${title}Registration: $period$drawn", color = AppGreen)
             }
         }
     }
@@ -193,7 +199,7 @@ private fun EditLotteryForm(
                     saving = true
                     save(lottery.id, lotteryChanges(settings, selectedIds)) { worked ->
                         saving = false
-                        message = if (worked) "Lottery updated" else "Could not save, please try again."
+                        message = if (worked) "Lottery updated" else SAVE_FAILED_MESSAGE
                     }
                 }
             }
@@ -211,6 +217,9 @@ private fun EditLotteryForm(
         )
     }
 }
+
+/** Shown when saving fails, which includes the winners being drawn while the form was open. */
+const val SAVE_FAILED_MESSAGE = "Could not save. If registration has closed, the winners may already be drawn. Please try again."
 
 /** Shown when the owner opens a lottery whose winners were already drawn. */
 const val DRAWN_MESSAGE = "Winners already drawn, this lottery can't be changed."
@@ -234,7 +243,8 @@ fun lotterySettingsFrom(lottery: Lottery, zone: ZoneId = ZoneId.systemDefault())
         bookingStart = if (lottery.bookingStartDate > 0L) lottery.bookingStartDate else null,
         bookingEnd = if (lottery.bookingEndDate > 0L) lottery.bookingEndDate else null,
         numberOfWinners = lottery.numberOfWinners.toString(),
-        waitlistCapacity = lottery.waitlistCapacity?.toString() ?: ""
+        waitlistCapacity = lottery.waitlistCapacity?.toString() ?: "",
+        name = lottery.name
     )
 }
 
@@ -310,13 +320,30 @@ fun lotteryChanges(
         "numberOfWinners" to edited.numberOfWinners,
         "bookingStartDate" to (if (edited.bookingStartDate > 0L) edited.bookingStartDate else null),
         "bookingEndDate" to (if (edited.bookingEndDate > 0L) edited.bookingEndDate else null),
-        "waitlistCapacity" to edited.waitlistCapacity
+        "waitlistCapacity" to edited.waitlistCapacity,
+        "name" to edited.name.ifBlank { null }
     )
 }
 
 /**
+ * Says whether an edit may still be written, checked against the lottery as it
+ * is in Firestore at that moment. The form may have been open for a while, so
+ * the winners may have been drawn or more entrants may have joined since.
+ *
+ * @param latest the lottery as it is saved right now, or null if it is gone
+ * @param fields field name -> new value, from lotteryChanges
+ * @return true if it isn't drawn and the limit isn't below the waiting list
+ */
+fun canWriteLotteryEdit(latest: Lottery?, fields: Map<String, Any?>): Boolean {
+    if (latest == null || latest.isDrawn) return false
+    val capacity = fields["waitlistCapacity"] as? Int ?: return true
+    return capacity >= latest.waitingList.size
+}
+
+/**
  * Writes the changed fields to one lottery in Firestore, as the owner.
- * Fields whose value is null are deleted from the document.
+ * Fields whose value is null are deleted from the document. It runs in a
+ * transaction with canWriteLotteryEdit, so a draw that happens meanwhile wins.
  *
  * @param lotteryId the lottery's Firestore id
  * @param fields field name -> new value, from lotteryChanges
@@ -329,9 +356,16 @@ fun updateLottery(lotteryId: String, fields: Map<String, Any?>, onDone: (Boolean
         toWrite[name] = value ?: FieldValue.delete()
     }
 
-    FirebaseSecurity.ownerDb.collection("lotteries").document(lotteryId)
-        .update(toWrite)
-        .addOnSuccessListener { onDone(true) }
+    val document = FirebaseSecurity.ownerDb.collection("lotteries").document(lotteryId)
+
+    FirebaseSecurity.ownerDb.runTransaction { transaction ->
+        val data = transaction.get(document).data
+        val latest = if (data == null) null else LotteryRepository.fromMap(lotteryId, data)
+        val allowed = canWriteLotteryEdit(latest, fields)
+        if (allowed) transaction.update(document, toWrite)
+        allowed
+    }
+        .addOnSuccessListener { allowed -> onDone(allowed) }
         .addOnFailureListener {
             println("Updating the lottery failed: ${it.message}")
             onDone(false)

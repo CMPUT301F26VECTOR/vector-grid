@@ -152,7 +152,8 @@ object CampsiteRepository {
             "imageUrl" to c.getImageUrl(),
             "availableDateRanges" to c.getAvailableDateRanges(),
             "tags" to c.getTags(),
-            "ratings" to c.getRatings()
+            "ratings" to c.getRatings(),
+            "rules" to c.getFinalRules()
         )
     }
 
@@ -182,7 +183,8 @@ object CampsiteRepository {
             pricePerNight = number(m, "pricePerNight"),
             availableDateRanges = dateRanges(m, "availableDateRanges"),
             tags = textList(m, "tags"),
-            ratings = numberList(m, "ratings")
+            ratings = numberList(m, "ratings"),
+            rules = text(m, "rules")
         )
     }
 

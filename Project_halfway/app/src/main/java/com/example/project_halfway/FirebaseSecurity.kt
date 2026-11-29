@@ -14,7 +14,12 @@ import com.google.firebase.storage.FirebaseStorage
  * - ownerAuth / ownerDb: the campsite owner's login (email and password) and
  *   Firestore connection, using a second Firebase app named "OwnerApp"
  *
- * The admin will get a separate session in the same way in a later part.
+ * - adminAuth / adminDB / adminStorage: the admin's login and connections, in a
+ *   third Firebase app named "AdminPart"
+ *
+ * While an admin acts as an entrant or owner (AdminAccess.actingAsUser,
+ * US 03.11.01), auth, db, ownerAuth, ownerDb and ownerStorage give back the
+ * admin's session instead. The device's entrant login stays signed in underneath.
  *
  * **AI assistance (Varun Talwar):** made with the help of OpenAI ChatGPT on
  * 2026-10-21, for the syntax and the setup around it. Creating two instances of
@@ -29,15 +34,21 @@ import com.google.firebase.storage.FirebaseStorage
 object FirebaseSecurity {
 
     // Entrant session
-    /** The entrant's Firebase login. */
-    val auth: FirebaseAuth by lazy {
+    private val entrantAuth: FirebaseAuth by lazy {
         FirebaseAuth.getInstance()
     }
 
-    /** Firestore, signed in as the entrant. */
-    val db: FirebaseFirestore by lazy {
+    private val entrantDb: FirebaseFirestore by lazy {
         FirebaseFirestore.getInstance()
     }
+
+    /** The entrant's Firebase login, or the admin's while an admin acts as a user. */
+    val auth: FirebaseAuth
+        get() = AdminAccess.session({ entrantAuth }, { adminAuth })
+
+    /** Firestore, signed in as the entrant, or as the admin while an admin acts as a user. */
+    val db: FirebaseFirestore
+        get() = AdminAccess.session({ entrantDb }, { adminDB })
 
    //owner session
     private val ownerApp: FirebaseApp by lazy {
@@ -52,19 +63,29 @@ object FirebaseSecurity {
             )!!
     }
 
-    /** The campsite owner's Firebase login (email and password). */
-    val ownerAuth: FirebaseAuth by lazy {
+    private val realOwnerAuth: FirebaseAuth by lazy {
         FirebaseAuth.getInstance(ownerApp)
     }
 
-    /** Firestore, signed in as the campsite owner. */
-    val ownerDb: FirebaseFirestore by lazy {
+    private val realOwnerDb: FirebaseFirestore by lazy {
         FirebaseFirestore.getInstance(ownerApp)
     }
 
-    val ownerStorage: FirebaseStorage by lazy{
+    private val realOwnerStorage: FirebaseStorage by lazy {
         FirebaseStorage.getInstance(ownerApp)
     }
+
+    /** The campsite owner's Firebase login (email and password), or the admin's while an admin acts as a user. */
+    val ownerAuth: FirebaseAuth
+        get() = AdminAccess.session({ realOwnerAuth }, { adminAuth })
+
+    /** Firestore, signed in as the campsite owner, or as the admin while an admin acts as a user. */
+    val ownerDb: FirebaseFirestore
+        get() = AdminAccess.session({ realOwnerDb }, { adminDB })
+
+    /** Storage, signed in as the campsite owner, or as the admin while an admin acts as a user. */
+    val ownerStorage: FirebaseStorage
+        get() = AdminAccess.session({ realOwnerStorage }, { adminStorage })
 
     //third session for admin
     //here we will create a session for the Admin part

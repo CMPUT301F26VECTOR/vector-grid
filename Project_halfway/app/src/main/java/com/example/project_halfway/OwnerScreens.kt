@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +38,9 @@ import com.example.project_halfway.CampsiteRepository.updateLocation
  * (US 02.04.01, US 02.04.03, US 02.04.04, US 02.04.05, US 02.04.07).
  *
  * Part 4 screens: Reservations with Active, Past and Cancelled tabs
- * (US 02.07.01, 02.07.02, 02.07.03), a campsite's booked dates (US 02.06.01)
- * and Edit Lottery (US 02.04.06). Only the campsite's own owner sees the Edit
- * details button (US 02.01.03).
+ * (US 02.07.01, 02.07.02, 02.07.03), a campsite's booked dates (US 02.06.01),
+ * Edit Lottery (US 02.04.06) and the campsite's QR code (US 02.02.01). Only the
+ * campsite's own owner sees the Edit details button (US 02.01.03).
  *
  * It works like AuthGate: one variable holds the name of the open screen, and
  * each screen gets callbacks that change it. The back arrows and the phone's
@@ -56,13 +57,27 @@ import com.example.project_halfway.CampsiteRepository.updateLocation
  * @param ownerId user id of the signed in owner; saved on new campsites and
  * used to load My Campsites
  * @param onSignOut called when the owner presses Sign Out on the owner home
+ * @param adminActing true when an admin uses these screens with their admin
+ * account (US 03.11.01); the owner home's button then goes back to the admin home
+ * @param drawDueLotteries draws the owner's lotteries that are due, once, when these
+ * screens open after signing in (US 02.05.01). AuthGate passes
+ * LotteryRepository.drawDueForOwner; it does nothing by default, so tests don't need Firestore
  */
 @Composable
-fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
+fun OwnerScreens(
+    ownerId: String,
+    onSignOut: () -> Unit,
+    adminActing: Boolean = false,
+    drawDueLotteries: (String) -> Unit = {}
+) {
+
+    // US 02.05.01: draw this owner's lotteries that closed while they were away
+    LaunchedEffect(ownerId) { drawDueLotteries(ownerId) }
+
 
     // Which owner screen is open: "home", "register", "mine", "details", "edit",
     // "waitlist", "createLottery", "lotteryCampsites", "reservations",
-    // "bookedDates" or "editLottery"
+    // "bookedDates", "editLottery" or "qr"
     var screen by remember { mutableStateOf("home") }
 
     // The campsite the owner tapped in My Campsites (used by "details", "waitlist"
@@ -137,6 +152,14 @@ fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
                                 modifier = Modifier.testTag("booked_dates_button")
                             ) {
                                 Text("View booked dates", color = Color(0xff566C11))
+                            }
+                            // US 02.02.01: the campsite's QR code
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { screen = "qr" },
+                                modifier = Modifier.testTag("show_qr_button")
+                            ) {
+                                Text("Show QR code", color = Color(0xff566C11))
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
@@ -273,12 +296,20 @@ fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
             }
         }
 
+        // US 02.02.01
+        "qr" -> {
+            if (chosen != null) {
+                CampsiteQrScreen(campsite = chosen, onBackClick = { screen = ownerBackTarget(screen) })
+            }
+        }
+
         else -> {
             OwnerHomeScreenUI(
                 onSignOut = onSignOut,
                 onRegisterClick = { screen = "register" },
                 onMyCampsitesClick = { screen = "mine" },
-                onReservationsClick = { screen = "reservations" }
+                onReservationsClick = { screen = "reservations" },
+                adminActing = adminActing
             )
         }
     }
@@ -287,7 +318,8 @@ fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
 /**
  * Says which owner screen the back arrow or the phone's back button leads to.
  * Details goes back to My Campsites; the waitlist, Create Lottery, the
- * lottery's campsites, Edit, booked dates and Edit Lottery go back to details; and everything else (including Reservations) goes back to
+ * lottery's campsites, Edit, booked dates, Edit Lottery and the QR code go
+ * back to details; and everything else (including Reservations) goes back to
  * the owner home.
  *
  * @param screen the name of the screen that is open now
@@ -297,7 +329,7 @@ fun ownerBackTarget(screen: String): String {
     return when (screen) {
         "details" -> "mine"
         "waitlist", "createLottery", "lotteryCampsites", "edit",
-        "bookedDates", "editLottery" -> "details"
+        "bookedDates", "editLottery", "qr" -> "details"
         else -> "home"
     }
 }

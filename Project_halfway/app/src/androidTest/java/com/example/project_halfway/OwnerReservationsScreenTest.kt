@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,5 +107,46 @@ class OwnerReservationsScreenTest {
         composeRule.onNodeWithTag("reservations_card").performClick()
 
         assertTrue(pressed)
+    }
+
+    @Test
+    fun rejectingMovesTheReservationToTheCancelledTab() {
+        val stay = row("r1", "Alex Smith", "2099-07-20", "2099-07-22")
+        var current = listOf(stay)
+        var rejected: List<String> = emptyList()
+        composeRule.setContent {
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(current) },
+                reject = { reservationId, entrantId, campsiteId, onDone ->
+                    rejected = listOf(reservationId, entrantId, campsiteId)
+                    current = listOf(
+                        stay.copy(reservation = stay.reservation.copy(status = Reservation.STATUS_REJECTED, cancelledAt = 1_780_000_000_000L))
+                    )
+                    onDone(true)
+                }
+            )
+        }
+
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reservation_card_r1").assertDoesNotExist()
+        composeRule.onNodeWithTag("reservations_tab_cancelled").performClick()
+        composeRule.onNodeWithText("Rejected by owner").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf("r1", "e_r1", "c1"), rejected) }
+    }
+
+    @Test
+    fun aFailedRejectIsReportedAndTheReservationStays() {
+        composeRule.setContent {
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(listOf(row("r1", "Alex Smith", "2099-07-20", "2099-07-22"))) },
+                reject = { _, _, _, onDone -> onDone(false) }
+            )
+        }
+
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reservations_message").assertIsDisplayed()
+        composeRule.onNodeWithTag("reservation_card_r1").assertIsDisplayed()
     }
 }

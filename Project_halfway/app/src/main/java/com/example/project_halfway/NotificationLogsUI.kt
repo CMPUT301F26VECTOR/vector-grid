@@ -1,17 +1,9 @@
 package com.example.project_halfway
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -46,7 +37,7 @@ import androidx.compose.ui.unit.sp
  * Outstanding issues: the admin can only read the logs. They can't search or filter them by date.
  *
  * @param ownerMessagesOnly true to show only owner messages, false to show all notifications
- * @param toback called when "Go Back" is pressed
+ * @param toback called when the back arrow or "Go Back" is pressed
  */
 @Composable
 fun NotificationLogsUI(ownerMessagesOnly: Boolean, toback: () -> Unit) {
@@ -105,7 +96,7 @@ fun NotificationLogsUI(ownerMessagesOnly: Boolean, toback: () -> Unit) {
  * @param names a map of id to name for users and campsites
  * @param loading true while the logs are loading
  * @param message an error message, or ""
- * @param toback called when "Go Back" is pressed
+ * @param toback called when the back arrow or "Go Back" is pressed
  */
 @Composable
 fun NotificationLogList(
@@ -116,29 +107,22 @@ fun NotificationLogList(
     message: String,
     toback: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(10.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(32.dp))
-        Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text(text = "${logs.size} total", fontSize = 14.sp, color = Color.Gray)
-        Spacer(modifier = Modifier.height(12.dp))
+    AdminScreen(title = title, toback = toback) {
+        AdminMessage("${logs.size} total")
 
         if (loading) {
-            Text("Loading....")
+            AdminMessage("Loading....")
         }
         if (message != "") {
-            Text(message, color = Color.Red)
+            AdminMessage(message)
         }
         if (!loading && logs.isEmpty() && message == "") {
-            Text("Nothing has been sent yet")
+            AdminMessage("Nothing has been sent yet")
         }
 
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(logs) { n ->
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp).testTag("log_row")) {
+                AdminCard(modifier = Modifier.testTag("log_row")) {
                     Text(n.title(), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(n.text(), fontSize = 14.sp)
                     if (n.isOwnerMessage()) {
@@ -154,16 +138,7 @@ fun NotificationLogList(
                     }
                     Text(n.sentAtText(), fontSize = 12.sp, color = Color.Gray)
                 }
-                HorizontalDivider()
             }
-        }
-
-        Button(
-            onClick = toback,
-            colors = ButtonDefaults.buttonColors(containerColor = AppGreen)
-        ) {
-            Text(text = "Go Back")
         }
     }
 }
-

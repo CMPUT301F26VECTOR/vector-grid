@@ -24,7 +24,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
 
 /**
  * Opens one campsite's details in its own screen. It is started after the
- * entrant scans the campsite's QR code (see QrScanner).
+ * entrant scans the campsite's QR code (see ScanQrScreen).
  *
  * How to start it: use an Intent and put the campsite id in "campsiteId".
  *

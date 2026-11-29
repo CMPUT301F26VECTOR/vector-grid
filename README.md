@@ -43,7 +43,7 @@ You don't need a Google account, an API key or a location permission. The app ne
 3. **My Campsites** lists your campsites. Tap one to open its details, where you can:
    - **Change location**: move the map pin.
    - **Create lottery**: set the registration period, the booking period, the number of winners and, optionally, a waiting-list limit.
-   - **View waitlist and winners**: see who joined. Once registration has ended, the winners are drawn at random when you open this screen.
+   - **View waitlist and winners**: see who joined. Once registration has ended, the winners are drawn at random when you sign in or open this screen.
 
 ### If something looks wrong
 - **The map is an empty grey grid:** your copy of the app was built without a working Google Maps key. Ask the team for a build that has one. See the [FAQ](#faq).

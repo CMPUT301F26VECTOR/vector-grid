@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.dp
 // The owner can pick any of the campsite's lotteries (LotteryPicker); the
 // newest one shows first.
 //
-// Outstanding issues: none known.
+// Outstanding issues: the automatic draw runs when the owner signs in or opens
+// this screen after registration closes; there is no server timer.
 
 /**
  * Loads every lottery for a campsite and shows the newest one first; when the

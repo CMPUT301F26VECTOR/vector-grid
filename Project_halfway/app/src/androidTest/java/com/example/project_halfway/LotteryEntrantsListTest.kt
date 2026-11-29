@@ -166,6 +166,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_declinedOffer_showsDeclinedStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = Lottery(id = "lot1", campsiteId = "camp1", startDate = 0, endDate = 0),
                 waitlistNames = listOf("Priya Shah", "Tom Nguyen"),
                 winnerNames = listOf("Tom Nguyen"),
                 isDrawn = true,
@@ -196,6 +197,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_pendingOffer_doesNotShowDeclinedStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = Lottery(id = "lot1", campsiteId = "camp1", startDate = 0, endDate = 0),
                 waitlistNames = listOf("Priya Shah"),
                 winnerNames = listOf("Priya Shah"),
                 isDrawn = true,
@@ -227,6 +229,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_onlyDeclinedWinnerShowsStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = Lottery(id = "lot1", campsiteId = "camp1", startDate = 0, endDate = 0),
                 waitlistNames = listOf("Priya Shah", "Tom Nguyen"),
                 winnerNames = listOf("Priya Shah", "Tom Nguyen"),
                 isDrawn = true,
