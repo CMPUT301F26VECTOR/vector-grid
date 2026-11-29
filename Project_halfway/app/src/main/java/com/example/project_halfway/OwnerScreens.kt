@@ -129,6 +129,7 @@ fun OwnerScreens(
                     onJoinClick = {},
                     actionArea = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
                             Button(
                                 onClick = { screen = "waitlist" },
                                 modifier = Modifier.testTag("view_waitlist_button"),
