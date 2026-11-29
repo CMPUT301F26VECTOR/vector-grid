@@ -36,7 +36,7 @@ import java.time.ZoneOffset
  *
  * First it lists the lotteries this campsite is in. The owner taps one, and
  * the same LotterySettingsForm used by Create Lottery opens, filled in with
- * that lottery's registration period, booking period, number of winners and
+ * that lottery's name, registration period, booking period, number of winners and
  * waiting list limit, plus checkboxes for which campsites are in it.
  * Save checks the changes and writes only those fields to Firestore, so the
  * waiting list and any winners stay as they are. Entrants see the new values
@@ -45,8 +45,7 @@ import java.time.ZoneOffset
  * Once the winners have been drawn the lottery can't be changed: the screen
  * says so and Save is turned off.
  *
- * Outstanding issues: lotteries have no name in the model yet, so there is no
- * name to edit. Two owners editing the same lottery at once: the last save wins.
+ * Outstanding issues: two owners editing the same lottery at once: the last save wins.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.
@@ -131,7 +130,8 @@ private fun LotteryPicker(lotteries: List<Lottery>, onPick: (Lottery) -> Unit) {
                     lotterySettingsFrom(lottery).registrationEnd
                 )
                 val drawn = if (lottery.isDrawn) " (drawn)" else ""
-                Text("Registration: $period$drawn", color = AppGreen)
+                val title = if (lottery.name.isBlank()) "" else "${lottery.name} - "
+                Text("${title}Registration: $period$drawn", color = AppGreen)
             }
         }
     }
@@ -243,7 +243,8 @@ fun lotterySettingsFrom(lottery: Lottery, zone: ZoneId = ZoneId.systemDefault())
         bookingStart = if (lottery.bookingStartDate > 0L) lottery.bookingStartDate else null,
         bookingEnd = if (lottery.bookingEndDate > 0L) lottery.bookingEndDate else null,
         numberOfWinners = lottery.numberOfWinners.toString(),
-        waitlistCapacity = lottery.waitlistCapacity?.toString() ?: ""
+        waitlistCapacity = lottery.waitlistCapacity?.toString() ?: "",
+        name = lottery.name
     )
 }
 
@@ -319,7 +320,8 @@ fun lotteryChanges(
         "numberOfWinners" to edited.numberOfWinners,
         "bookingStartDate" to (if (edited.bookingStartDate > 0L) edited.bookingStartDate else null),
         "bookingEndDate" to (if (edited.bookingEndDate > 0L) edited.bookingEndDate else null),
-        "waitlistCapacity" to edited.waitlistCapacity
+        "waitlistCapacity" to edited.waitlistCapacity,
+        "name" to edited.name.ifBlank { null }
     )
 }
 

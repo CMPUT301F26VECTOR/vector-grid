@@ -6,6 +6,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -127,5 +129,24 @@ class EditLotteryScreenTest {
         composeRule.onNodeWithTag("edit_lottery_save").performClick()
 
         composeRule.onNodeWithTag("edit_lottery_message").assertTextEquals(SAVE_FAILED_MESSAGE)
+    }
+
+    @Test
+    fun theNameCanBeEdited() {
+        var savedFields: Map<String, Any?> = emptyMap()
+        composeRule.setContent {
+            EditLotteryScreen(
+                campsiteId = "camp1",
+                initialLotteries = listOf(lottery("lot1", drawn = false)),
+                initialCampsites = listOf(campsite),
+                save = { _, fields, onDone -> savedFields = fields; onDone(true) }
+            )
+        }
+
+        composeRule.onNodeWithTag("edit_lottery_pick_lot1").performClick()
+        composeRule.onNodeWithTag("lottery_name_field").performScrollTo().performTextInput("Summer weekend")
+        composeRule.onNodeWithTag("edit_lottery_save").performClick()
+
+        composeRule.runOnIdle { assertEquals("Summer weekend", savedFields["name"]) }
     }
 }

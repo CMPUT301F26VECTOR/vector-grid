@@ -34,6 +34,7 @@ import kotlin.random.Random
  * @property bookingStartDate first day winners can stay, in milliseconds, or 0 if not set (US 02.04.04)
  * @property bookingEndDate last day winners can stay, in milliseconds, or 0 if not set (US 02.04.04)
  * @property waitlistCapacity most entrants allowed on the waiting list, or null for no limit (US 02.04.07)
+ * @property name the name the owner gave the lottery, or "" for none (US 02.04.06)
  * @param waitingList ids of the entrants already on the waiting list (empty for a new lottery)
  * @param winners ids picked by the draw (empty until the draw happens)
  * @param notSelected ids that joined but were not picked (empty until the draw happens)
@@ -53,7 +54,8 @@ class Lottery(
     val bookingStartDate: Long = 0L,
     val bookingEndDate: Long = 0L,
     val waitlistCapacity: Int? = null,
-    campsiteIds: List<String> = listOf(campsiteId)
+    campsiteIds: List<String> = listOf(campsiteId),
+    val name: String = ""
 ) {
     private val _waitingList = waitingList.toMutableList()
 
@@ -150,7 +152,7 @@ class Lottery(
      *
      * Checked in this order:
      * - registration period is set, ends after it starts, and closes in the future
-     * - booking period has both dates or neither, ends on or after it starts, and starts no earlier than the day registration closes
+     * - booking period has both dates or neither, ends on or after it starts, and starts after the day registration closes
      * - at least 1 winner
      * - waiting list limit is at least 1, or empty
      *
@@ -189,7 +191,7 @@ class Lottery(
             }
      
             val registrationCloseDay = Instant.ofEpochMilli(endDate).atZone(zone).toLocalDate()
-            if (bookingStartDay.isBefore(registrationCloseDay)) {
+            if (!bookingStartDay.isAfter(registrationCloseDay)) {
                 return "The booking period can't start before registration closes."
             }
         }

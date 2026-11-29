@@ -105,9 +105,14 @@ class LotterySettingsFormTest {
     }
 
     @Test
-    fun bookingOnTheDayRegistrationClosesIsAllowed() {
+    fun bookingMustStartAfterTheDayRegistrationCloses() {
         val sameDay = good.copy(bookingStart = picked("2026-11-17"))
-        assertNull(sameDay.firstError(morningOf("2026-11-02"), edmonton))
+        assertEquals(
+            "The booking period can't start before registration closes.",
+            sameDay.firstError(morningOf("2026-11-02"), edmonton)
+        )
+        val nextDay = good.copy(bookingStart = picked("2026-11-18"))
+        assertNull(nextDay.firstError(morningOf("2026-11-02"), edmonton))
     }
 
     @Test

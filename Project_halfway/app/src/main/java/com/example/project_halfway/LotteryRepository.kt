@@ -23,6 +23,7 @@ import com.google.firebase.firestore.Filter
  *     bookingStartDate : timestamp or ms          missing means not set (US 02.04.04)
  *     bookingEndDate   : timestamp or ms          missing means not set (US 02.04.04)
  *     waitlistCapacity : 50                       missing means no limit (US 02.04.07)
+ *     name             : "Summer weekend"         missing means no name (US 02.04.06)
  *
  * How two people at once are handled:
  * - Join and leave use arrayUnion / arrayRemove, so nobody overwrites anyone else.
@@ -428,6 +429,9 @@ object LotteryRepository {
         if (capacity != null) {
             map["waitlistCapacity"] = capacity
         }
+        if (lottery.name.isNotBlank()) {
+            map["name"] = lottery.name
+        }
         return map
     }
 
@@ -470,7 +474,8 @@ object LotteryRepository {
             bookingStartDate = readDate(m["bookingStartDate"]),
             bookingEndDate = readDate(m["bookingEndDate"]),
             waitlistCapacity = if (capacity is Number && capacity.toInt() > 0) capacity.toInt() else null,
-            campsiteIds = campsiteIds
+            campsiteIds = campsiteIds,
+            name = m["name"] as? String ?: ""
         )
     }
 

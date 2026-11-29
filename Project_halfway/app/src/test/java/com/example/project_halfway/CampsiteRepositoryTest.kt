@@ -53,6 +53,19 @@ class CampsiteRepositoryTest {
     }
 
     @Test
+    fun toMapThenFromMap_keepsTheOwnersRules() {
+        val original = CampsiteModel(
+            "Site 12", "Elk Island", "Fort Saskatchewan, AB", -112.86, 53.61,
+            4, 0.0, "Walk-in site", "", rules = "Quiet after 10 PM"
+        )
+        val copy = CampsiteRepository.fromMap("camp_003", CampsiteRepository.toMap(original))
+        assertEquals("Quiet after 10 PM", copy.getRules())
+
+        // Older campsites have no rules saved, so they show the default ones
+        assertEquals(DEFAULT_CAMPSITE_RULES, CampsiteRepository.fromMap("old", emptyMap()).getRules())
+    }
+
+    @Test
     fun toMap_leavesOutTheId() {
         // The id is the document's name in Firestore, not a line inside it.
         val map = CampsiteRepository.toMap(sampleCampsite())
