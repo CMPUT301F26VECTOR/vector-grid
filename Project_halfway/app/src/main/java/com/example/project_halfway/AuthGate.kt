@@ -133,12 +133,16 @@ fun AuthGate() {
             onSignOut = {
                 FirebaseSecurity.ownerAuth.signOut()
                 screen = "welcome"
-            }
+            },
+            drawDueLotteries = { LotteryRepository.drawDueForOwner(it) }
         )
 
         "AdminScreen" -> AdminLoginScreenUI (
             onLoginSuccess = {
                 screen = "homeAdminScreen"
+            },
+            onBackClick = {
+                screen = "welcome"
             }
         )
 
@@ -195,7 +199,8 @@ fun AuthGate() {
                     AdminAccess.stopActing()
                     screen = "homeAdminScreen"
                 },
-                adminActing = true
+                adminActing = true,
+                drawDueLotteries = { LotteryRepository.drawDueForOwner(it) }
             )
         }
 

@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,9 +59,21 @@ import com.example.project_halfway.CampsiteRepository.updateLocation
  * @param onSignOut called when the owner presses Sign Out on the owner home
  * @param adminActing true when an admin uses these screens with their admin
  * account (US 03.11.01); the owner home's button then goes back to the admin home
+ * @param drawDueLotteries draws the owner's lotteries that are due, once, when these
+ * screens open after signing in (US 02.05.01). AuthGate passes
+ * LotteryRepository.drawDueForOwner; it does nothing by default, so tests don't need Firestore
  */
 @Composable
-fun OwnerScreens(ownerId: String, onSignOut: () -> Unit, adminActing: Boolean = false) {
+fun OwnerScreens(
+    ownerId: String,
+    onSignOut: () -> Unit,
+    adminActing: Boolean = false,
+    drawDueLotteries: (String) -> Unit = {}
+) {
+
+    // US 02.05.01: draw this owner's lotteries that closed while they were away
+    LaunchedEffect(ownerId) { drawDueLotteries(ownerId) }
+
 
     // Which owner screen is open: "home", "register", "mine", "details", "edit",
     // "waitlist", "createLottery", "lotteryCampsites", "reservations",

@@ -107,7 +107,7 @@ class LotteryDrawTest {
         assertTrue(lottery.isDrawDue(today))
     }
 
-    // ---- forcing the draw for the demo (US 02.05.01) ----
+    // ---- an admin drawing a lottery now (US 02.05.01) ----
 
     private fun openLottery(waitingList: List<String>, winners: Int = 2) =
         Lottery("lottery_2", "camp_001", today - oneDay, today + oneDay, waitingList, winners)
@@ -143,9 +143,91 @@ class LotteryDrawTest {
     }
 
     @Test
-    fun forceDraw_needsOpenRegistrationAndEntrants() {
+    fun forceDraw_needsStartedRegistrationAndEntrants() {
         assertFalse(openLottery(emptyList()).forceDraw(today))
         assertFalse(openLottery(fiveEntrants).forceDraw(today - 2 * oneDay)) // not open yet
-        assertFalse(closedLottery(fiveEntrants, winners = 2).forceDraw(today)) // the real draw's job
+    }
+
+    @Test
+    fun forceDraw_alsoDrawsAClosedLottery() {
+        val closed = closedLottery(fiveEntrants, winners = 2)
+        assertTrue(closed.forceDraw(today, Random(3)))
+        assertEquals(2, closed.winners.size)
+    }
+
+    @Test
+    fun adminLotteryOrder_putsUndrawnFirst() {
+        val order = adminLotteryOrder(
+            listOf(lottery("drawn", today, drawn = true), lottery("older", today - oneDay), lottery("newer", today))
+        )
+        assertEquals(listOf("newer", "older", "drawn"), order.map { it.id })
+    }
+
+    @Test
+    fun lotteryStatus_saysWhereTheLotteryIs() {
+        val open = openLottery(fiveEntrants)
+        assertEquals("Registration not open yet", lotteryStatus(open, today - 2 * oneDay))
+        assertEquals("Registration open", lotteryStatus(open, today))
+        assertEquals("Closed, waiting for the draw", lotteryStatus(open, today + 2 * oneDay))
+        open.forceDraw(today, Random(1))
+        assertEquals("Drawn, 2 winners", lotteryStatus(open, today))
+        val one = openLottery(listOf("ent_amy"))
+        one.forceDraw(today, Random(1))
+        assertEquals("Drawn, 1 winner", lotteryStatus(one, today))
+    }
+
+    // ---- drawing when the owner signs in (US 02.05.01) ----
+
+    private fun campsite(id: String) = CampsiteModel(
+        campsiteName = "Site $id", campgroundName = "Elk Island", location = "Edmonton, AB",
+        longitude = 0.0, latitude = 0.0, occupancy = 4, description = "", imageUrl = "", id = id, ownerId = "owner_7"
+    )
+
+    private fun lottery(id: String, endDate: Long, drawn: Boolean = false) =
+        Lottery(id, "camp_001", 1L, endDate, fiveEntrants, 2, isDrawn = drawn)
+
+    @Test
+    fun dueLotteries_areClosedAndNotDrawn() {
+        val due = LotteryRepository.dueLotteries(
+            listOf(
+                lottery("closed", today - oneDay),
+                lottery("open", today + oneDay),
+                lottery("drawn", today - oneDay, drawn = true),
+                lottery("no_end", 0L)
+            ),
+            today
+        )
+        assertEquals(listOf("closed"), due.map { it.id })
+    }
+
+    @Test
+    fun signingIn_drawsEachDueLotteryOnce() {
+        val now = System.currentTimeMillis()
+        // "shared" is for both campsites, so it is found twice
+        val lotteries = mapOf(
+            "camp_001" to listOf(lottery("shared", now - oneDay), lottery("open", now + oneDay)),
+            "camp_002" to listOf(lottery("shared", now - oneDay), lottery("other", now - 2 * oneDay))
+        )
+        val drawn = mutableListOf<String>()
+
+        LotteryRepository.drawDueForOwner(
+            "owner_7",
+            loadCampsites = { _, onResult -> onResult(listOf(campsite("camp_001"), campsite("camp_002"))) },
+            loadLotteries = { id, onResult -> onResult(lotteries.getValue(id)) },
+            draw = { drawn.add(it) }
+        )
+
+        assertEquals(listOf("shared", "other"), drawn)
+    }
+
+    @Test
+    fun signingIn_withNoOwnerOrNoCampsites_drawsNothing() {
+        var loaded = false
+        val drawn = mutableListOf<String>()
+        LotteryRepository.drawDueForOwner("", { _, _ -> loaded = true }, { _, _ -> }, { drawn.add(it) })
+        assertFalse(loaded)
+
+        LotteryRepository.drawDueForOwner("owner_7", { _, onResult -> onResult(emptyList()) }, { _, _ -> }, { drawn.add(it) })
+        assertTrue(drawn.isEmpty())
     }
 }

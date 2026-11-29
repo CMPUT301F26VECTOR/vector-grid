@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import android.content.pm.ApplicationInfo
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
@@ -41,9 +37,6 @@ import androidx.compose.ui.unit.dp
 // US 02.05.01 - winners are drawn automatically once registration closes
 // US 02.09.01 - the owner sees who joined the waitlist
 //
-// In debug builds the WINNERS tab also has a Draw now button, so a teammate can
-// force the draw off-screen during the demo. Release builds don't show it.
-//
 // LotteryEntrantsScreen talks to Firestore, LotteryEntrantsList is just the
 // looks (split up so LotteryEntrantsList can be tested without Firebase, the
 // same way LotterySection and LotteryButton are split).
@@ -51,8 +44,8 @@ import androidx.compose.ui.unit.dp
 // The owner can pick any of the campsite's lotteries (LotteryPicker); the
 // newest one shows first.
 //
-// Outstanding issues: the automatic draw waits until this screen is opened
-// after registration closes; there is no server timer.
+// Outstanding issues: the automatic draw runs when the owner signs in or opens
+// this screen after registration closes; there is no server timer.
 
 /**
  * Loads every lottery for a campsite and shows the newest one first; when the
@@ -61,7 +54,7 @@ import androidx.compose.ui.unit.dp
  * looks up the entrants' names and shows them. Opened from the owner's
  * campsite details (View waitlist and winners).
  *
- * Outstanding issues: the draw waits until this screen is opened.
+ * Outstanding issues: none known.
  *
  * @param campsiteId id of the owner's campsite
  */
@@ -77,11 +70,6 @@ fun LotteryEntrantsScreen(campsiteId: String) {
     // Offer status for each winner in the selected lottery (US 01.04.03).
     var offerStatuses by remember { mutableStateOf(mapOf<String, String>()) }
 
-    // The demo's forced draw (US 02.05.01): its message, and a counter that loads again after it
-    var drawMessage by remember { mutableStateOf("") }
-    var drawing by remember { mutableStateOf(false) }
-    var reload by remember { mutableStateOf(0) }
-    val isDebugBuild = LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     LaunchedEffect(campsiteId) {
         LotteryRepository.getLotteriesForCampsite(campsiteId) { found ->
@@ -94,7 +82,7 @@ fun LotteryEntrantsScreen(campsiteId: String) {
 
 
     // Load the selected lottery, entrant names and offer statuses.
-    LaunchedEffect(selectedId, reload) {
+    LaunchedEffect(selectedId) {
         val id = selectedId ?: return@LaunchedEffect
         val chosen = lotteries.firstOrNull { it.id == id }
             ?: return@LaunchedEffect
@@ -142,7 +130,7 @@ fun LotteryEntrantsScreen(campsiteId: String) {
             LotteryPicker(
                 labels = lotteries.map { lotteryLabel(it) },
                 selectedIndex = lotteries.indexOfFirst { it.id == selectedId },
-                onPick = { index -> drawMessage = ""; selectedId = lotteries[index].id }
+                onPick = { index -> selectedId = lotteries[index].id }
             )
         }
 
@@ -158,25 +146,7 @@ fun LotteryEntrantsScreen(campsiteId: String) {
                 winnerStatuses = current.winners.map { entrantId ->
                     offerStatuses[entrantId]
                         ?: LotteryResultNotification.OFFER_PENDING
-                },
-                drawMessage = drawMessage,
-                onDrawNow = if (isDebugBuild && current.canForceDraw(System.currentTimeMillis())) {
-                    {
-                        if (!drawing) {
-                            drawing = true
-                            drawMessage = "Drawing..."
-                            LotteryRepository.forceDraw(current.id) { drawn ->
-                                drawing = false
-                                if (drawn?.isDrawn == true) {
-                                    drawMessage = ""
-                                    if (selectedId == current.id) reload++
-                                } else {
-                                    drawMessage = "Could not draw, please try again."
-                                }
-                            }
-                        }
-                    }
-                } else null
+                }
             )
 
         }
@@ -242,9 +212,6 @@ fun lotteryLabel(lottery: Lottery, zone: ZoneId = ZoneId.systemDefault()): Strin
  * @param waitlistNames names of everyone who joined the waitlist
  * @param winnerNames names of the entrants the draw picked
  * @param isDrawn true once the draw has happened
- * @param winnerStatuses each winner's offer status, in the same order
- * @param drawMessage shown under Draw now ("Drawing...", errors), or "" for none
- * @param onDrawNow forces the draw after the owner confirms; null hides the button
  */
 @Composable
 fun LotteryEntrantsList(
@@ -252,23 +219,11 @@ fun LotteryEntrantsList(
     waitlistNames: List<String>,
     winnerNames: List<String>,
     isDrawn: Boolean,
-    winnerStatuses: List<String> = emptyList(),
-    drawMessage: String = "",
-    onDrawNow: (() -> Unit)? = null
+    winnerStatuses: List<String> = emptyList()
 ) {
-    // true while the Draw now confirmation is open
-    var confirmDraw by remember { mutableStateOf(false) }
-
     // which tab is open: false = WAITLIST, true = WINNERS
     var showWinners by remember { mutableStateOf(false) }
     var showSendNotificationScreen by remember { mutableStateOf(false) }
-
-    if (confirmDraw && onDrawNow != null) {
-        DrawNowDialog(
-            onConfirm = { confirmDraw = false; onDrawNow() },
-            onDismiss = { confirmDraw = false }
-        )
-    }
 
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
 
@@ -284,16 +239,6 @@ fun LotteryEntrantsList(
                     "Winners are drawn when registration closes.",
                     modifier = Modifier.padding(top = 12.dp).testTag("winners_message")
                 )
-                if (onDrawNow != null) {
-                    Button(
-                        onClick = { confirmDraw = true },
-                        colors = greenButtonColors(),
-                        modifier = Modifier.padding(top = 12.dp).testTag("draw_now_button")
-                    ) { Text("Draw now (demo)") }
-                }
-                if (drawMessage.isNotEmpty()) {
-                    Text(drawMessage, modifier = Modifier.padding(top = 8.dp).testTag("draw_now_message"))
-                }
             } else if (winnerNames.isEmpty()) {
                 Text(
                     "Nobody joined, so there are no winners.",
@@ -333,26 +278,6 @@ fun LotteryEntrantsList(
 
         }
     }
-}
-
-/** Asks before forcing the draw, since it closes registration and can't be undone. */
-@Composable
-private fun DrawNowDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Draw winners now?") },
-        text = { Text("Registration closes now and everyone on the waitlist is told their result. This can't be undone.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag("draw_now_confirm")) {
-                Text("Draw", color = AppGreen)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("draw_now_cancel")) {
-                Text("Cancel", color = AppGreen)
-            }
-        }
-    )
 }
 
 // A filled green button for the open tab, an outlined one for the other tab

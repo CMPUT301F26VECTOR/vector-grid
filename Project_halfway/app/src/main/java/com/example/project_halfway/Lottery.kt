@@ -340,20 +340,20 @@ class Lottery(
     }
 
     /**
-     * Checks if the draw can be forced before registration closes, to show the
-     * draw in a demo (US 02.05.01).
+     * Checks if an admin can draw this lottery now, without waiting for
+     * registration to close or for the owner (US 02.05.01).
      *
      * @param now the current time in milliseconds
-     * @return true if registration is open, somebody has joined and nobody has drawn yet
+     * @return true if registration has opened, somebody has joined and nobody has drawn yet
      */
     fun canForceDraw(now: Long): Boolean {
-        return !isDrawn && isActive(now) && _waitingList.isNotEmpty()
+        return !isDrawn && now >= startDate && _waitingList.isNotEmpty()
     }
 
     /**
-     * Draws the winners early, the same random way as drawWinners (US 02.05.01).
-     * The caller also has to save now as the end of registration, so nobody
-     * can join after the draw.
+     * Draws the winners now, the same random way as drawWinners (US 02.05.01).
+     * If registration is still open, the caller also has to save now as its
+     * end, so nobody can join after the draw.
      *
      * @param now the current time in milliseconds
      * @param random where the randomness comes from

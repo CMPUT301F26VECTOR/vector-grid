@@ -2,6 +2,7 @@ package com.example.project_halfway
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,8 +18,9 @@ import org.junit.runner.RunWith
 
 /**
  * UI tests for admins using the app (US 03.11.01): the login only lets admins
- * in, and the admin home opens the entrant and owner screens. Signing in is
- * replaced, so no Firebase is used.
+ * in, the admin home opens the entrant and owner screens, and the admin screens
+ * have back buttons and ask before deleting. Also checks that opening the owner
+ * screens draws due lotteries (US 02.05.01). Nothing here uses Firebase.
  */
 @RunWith(AndroidJUnit4::class)
 class AdminAccessScreenTest {
@@ -84,5 +86,69 @@ class AdminAccessScreenTest {
         composeRule.setContent { OwnerScreens(ownerId = "owner1", onSignOut = {}) }
         composeRule.onNodeWithText("SIGN OUT").assertIsDisplayed()
         composeRule.onNodeWithText("BACK TO ADMIN").assertDoesNotExist()
+    }
+
+    @Test
+    fun openingTheOwnerScreensDrawsDueLotteriesOnce() {
+        val asked = mutableListOf<String>()
+        composeRule.setContent { OwnerScreens(ownerId = "owner1", onSignOut = {}, drawDueLotteries = { asked.add(it) }) }
+        composeRule.onNodeWithText("Register a Campsite").performClick()
+        composeRule.onNodeWithTag("owner_back_button").performClick()
+        composeRule.runOnIdle { assertEquals(listOf("owner1"), asked) }
+    }
+
+    @Test
+    fun theLoginHasABackArrow() {
+        var back = false
+        composeRule.setContent { AdminLoginScreenUI(onBackClick = { back = true }, signIn = { _, _, _ -> }) }
+        composeRule.onNodeWithTag("back_button").performClick()
+        composeRule.runOnIdle { assertTrue(back) }
+    }
+
+    @Test
+    fun anAdminScreenGoesBackWithTheArrowAndTheButton() {
+        var back = 0
+        composeRule.setContent { AdminScreen(title = "Reviews", toback = { back++ }) { AdminMessage("No reviews yet") } }
+        composeRule.onNodeWithText("No reviews yet").assertIsDisplayed()
+        composeRule.onNodeWithTag("back_button").performClick()
+        composeRule.onNodeWithText("Go Back").performClick()
+        composeRule.runOnIdle { assertEquals(2, back) }
+    }
+
+    @Test
+    fun deletingAnEntrantAsksFirst() {
+        var deleted = 0
+        composeRule.setContent {
+            EntrantCardui(EntrantProfile("Priya Shah", "priya@example.com", "780-555-0142", "", "e1", "")) { deleted++ }
+        }
+        composeRule.onNodeWithContentDescription("Delete Button").performClick()
+        composeRule.onNodeWithTag("admin_delete_cancel").performClick()
+        composeRule.runOnIdle { assertEquals(0, deleted) }
+        composeRule.onNodeWithContentDescription("Delete Button").performClick()
+        composeRule.onNodeWithTag("admin_delete_confirm").performClick()
+        composeRule.runOnIdle { assertEquals(1, deleted) }
+    }
+
+    @Test
+    fun deletingAnOwnerAsksFirst() {
+        var deleted = 0
+        composeRule.setContent { OwnerCardUIlIST(Owner("Sam Lee", "sam@example.com", "", "o1")) { deleted++ } }
+        composeRule.onNodeWithContentDescription("Delete Button").performClick()
+        composeRule.onNodeWithTag("admin_delete_confirm").performClick()
+        composeRule.runOnIdle { assertEquals(1, deleted) }
+    }
+
+    @Test
+    fun deletingACampsiteAsksFirst() {
+        var deleted = 0
+        composeRule.setContent {
+            CampsiteCardUI(
+                CampsiteModel("Site 56A", "Elk Island", "Edmonton, AB", 0.0, 0.0, 4, 0.0, "Shady", "")
+            ) { deleted++ }
+        }
+        composeRule.onNodeWithText("Site 56A").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("delete Button").performClick()
+        composeRule.onNodeWithTag("admin_delete_confirm").performClick()
+        composeRule.runOnIdle { assertEquals(1, deleted) }
     }
 }
