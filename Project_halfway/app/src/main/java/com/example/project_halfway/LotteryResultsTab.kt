@@ -59,6 +59,9 @@ import androidx.compose.runtime.DisposableEffect
 @Composable
 fun LotteryResultsTab() {
     val entrantId = FirebaseSecurity.auth.currentUser?.uid ?: ""
+    var showMessages by remember { mutableStateOf(false) }
+    var reservationIdToMessage by remember { mutableStateOf("") }
+
 
     val results = remember { mutableStateListOf<LotteryResultNotification>() }
     // campsite id -> name, and lottery id -> the entrant's reservation for it
@@ -71,119 +74,136 @@ fun LotteryResultsTab() {
     // The winning offer the entrant wants to decline (US 01.04.03).
     var declining by remember { mutableStateOf<LotteryResultNotification?>(null) }
 
-    LaunchedEffect(entrantId) {
-        if (entrantId == "") {
-            loading = false
-            message = "Please sign in first"
-            return@LaunchedEffect
-        }
-        ReservationRepository.getNotifications(entrantId) { found ->
-            results.clear()
-            results.addAll(found)
-            for (result in found) {
-                CampsiteRepository.getById(result.campsiteId) { campsite ->
-                    campsiteNames[result.campsiteId] = campsite.getCampsiteName()
+    if (!showMessages) {
+        LaunchedEffect(entrantId) {
+            if (entrantId == "") {
+                loading = false
+                message = "Please sign in first"
+                return@LaunchedEffect
+            }
+            ReservationRepository.getNotifications(entrantId) { found ->
+                results.clear()
+                results.addAll(found)
+                for (result in found) {
+                    CampsiteRepository.getById(result.campsiteId) { campsite ->
+                        campsiteNames[result.campsiteId] = campsite.getCampsiteName()
+                    }
+                }
+                ReservationRepository.getForEntrant(entrantId) { list ->
+                    for (reservation in list) reservations[reservation.lotteryId] = reservation
+                    loading = false
                 }
             }
-            ReservationRepository.getForEntrant(entrantId) { list ->
-                for (reservation in list) reservations[reservation.lotteryId] = reservation
-                loading = false
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            if (loading) {
+                Text("Loading...", color = Color.White)
+            } else if (results.isEmpty() && message == "") {
+                Text(
+                    "No lottery results yet. They show here once a lottery you joined is drawn.",
+                    color = Color.White
+                )
+            }
+
+            for (result in results.toList()) {
+                val reservation = reservations[result.lotteryId]
+                LotteryResultCard(
+                    campsiteName = campsiteNames[result.campsiteId] ?: "Campsite",
+                    message = result.message,
+                    isWin = result.isWin(),
+                    reservedText = reservation?.let { WaitlistHelper.reservedText(it) },
+                    offerStatus = result.offerStatus,
+                    onReserve = { reserving = result },
+                    onDecline = { declining = result },
+                    // US 01.14.01: an entrant with a reservation can message the owner
+                    messageArea = {
+                        if (reservation != null && !reservation.isCancelled()) {
+                            Button(
+                                onClick = {
+                                    showMessages = true
+                                    reservationIdToMessage = reservation.lotteryId
+                                },
+                                colors = greenButtonColors(),
+                                modifier = Modifier.testTag("message_button")
+                            ) {
+                                Text("Message Campsite Owner")
+                            }
+                        }
+                    }
+                )
+            }
+
+            if (message != "") {
+                Text(message, color = Color.White, modifier = Modifier.padding(top = 8.dp))
             }
         }
-    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
-        if (loading) {
-            Text("Loading...", color = Color.White)
-        } else if (results.isEmpty() && message == "") {
-            Text("No lottery results yet. They show here once a lottery you joined is drawn.", color = Color.White)
-        }
-
-        for (result in results.toList()) {
-            val reservation = reservations[result.lotteryId]
-            LotteryResultCard(
-                campsiteName = campsiteNames[result.campsiteId] ?: "Campsite",
-                message = result.message,
-                isWin = result.isWin(),
-                reservedText = reservation?.let { WaitlistHelper.reservedText(it) },
-                offerStatus = result.offerStatus,
-                onReserve = { reserving = result },
-                onDecline = { declining = result },
-                // US 01.14.01: an entrant with a reservation can message the owner
-                messageArea = {
-                    if (reservation != null && !reservation.isCancelled()) {
-                        MessageOwnerSection(reservation.id, reservation.campsiteId)
-                    }
+        val win = reserving
+        if (win != null) {
+            ReserveDatesDialog(
+                entrantId = entrantId,
+                lotteryId = win.lotteryId,
+                onDismiss = { reserving = null },
+                onReserved = { reservation ->
+                    reservations[reservation.lotteryId] = reservation
+                    reserving = null
+                    message = "Your dates are reserved"
                 }
             )
         }
+        // Confirms that the entrant wants to decline their winning offer (US 01.04.03).
+        val offer = declining
 
-        if (message != "") {
-            Text(message, color = Color.White, modifier = Modifier.padding(top = 8.dp))
-        }
-    }
-
-    val win = reserving
-    if (win != null) {
-        ReserveDatesDialog(
-            entrantId = entrantId,
-            lotteryId = win.lotteryId,
-            onDismiss = { reserving = null },
-            onReserved = { reservation ->
-                reservations[reservation.lotteryId] = reservation
-                reserving = null
-                message = "Your dates are reserved"
-            }
-        )
-    }
-    // Confirms that the entrant wants to decline their winning offer (US 01.04.03).
-    val offer = declining
-
-    if (offer != null) {
-        var decliningInProgress by remember { mutableStateOf(false) }
+        if (offer != null) {
+            var decliningInProgress by remember { mutableStateOf(false) }
 
 
-        DeclineOfferConfirmationDialog(
-            decliningInProgress = decliningInProgress,
-            onDismiss = {
-                declining = null
-            },
-            onConfirm = {
-                decliningInProgress = true
+            DeclineOfferConfirmationDialog(
+                decliningInProgress = decliningInProgress,
+                onDismiss = {
+                    declining = null
+                },
+                onConfirm = {
+                    decliningInProgress = true
 
-                ReservationRepository.declineOffer(
-                    notificationId = offer.id,
-                    entrantId = entrantId
-                ) { success ->
-                    decliningInProgress = false
+                    ReservationRepository.declineOffer(
+                        notificationId = offer.id,
+                        entrantId = entrantId
+                    ) { success ->
+                        decliningInProgress = false
 
-                    if (success) {
-                        val index = results.indexOfFirst {
-                            it.id == offer.id
+                        if (success) {
+                            val index = results.indexOfFirst {
+                                it.id == offer.id
+                            }
+
+                            if (index != -1) {
+                                results[index] = results[index].copy(
+                                    offerStatus =
+                                        LotteryResultNotification.OFFER_DECLINED
+                                )
+                            }
+
+                            declining = null
+                            message = "Reservation offer declined"
+                        } else {
+                            declining = null
+                            message = "Could not decline the offer. Please try again."
                         }
-
-                        if (index != -1) {
-                            results[index] = results[index].copy(
-                                offerStatus =
-                                    LotteryResultNotification.OFFER_DECLINED
-                            )
-                        }
-
-                        declining = null
-                        message = "Reservation offer declined"
-                    } else {
-                        declining = null
-                        message = "Could not decline the offer. Please try again."
                     }
                 }
-            }
-        )
+            )
 
+        }
+    }
+    else {
+        MessagingScreen(reservationId = reservationIdToMessage, isOwner = false)
     }
 }
 

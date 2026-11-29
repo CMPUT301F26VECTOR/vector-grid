@@ -28,35 +28,42 @@ import androidx.compose.ui.unit.dp
  * @param send saves the message and reports true or false when it is done
  */
 @Composable
-fun MessageOwnerSection(
+fun ComposeMessageComponent(
     reservationId: String,
-    campsiteId: String,
-    entrantId: String = FirebaseSecurity.auth.currentUser?.uid ?: "",
-    send: (OwnerMessage, (Boolean) -> Unit) -> Unit = { message, onDone ->
-        OwnerMessageRepository.save(message, onDone)
-    }
-) {
+    send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
+        MessageRepository.save(message, onDone)
+    },
+    isOwner: Boolean) {
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var displayText = ""
+    var senderId = ""
+    if (isOwner) {
+        displayText = "Message campsite booker"
+        senderId = reservationId
+    }
+    else  {
+        displayText = "Message campsite owner"
+        senderId = FirebaseSecurity.auth.currentUser?.uid ?: ""
+    }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text("Message the owner")
+        Text(displayText)
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth().testTag("message_text")
         )
-        Text("${text.length}/${OwnerMessage.MAX_LENGTH}")
+        Text("${text.length}/${Message.MAX_LENGTH}")
         Button(
             onClick = {
-                if (entrantId.isBlank()) {
+                if (senderId.isBlank()) {
                     status = "Please sign in first"
                     return@Button
                 }
-                val message = OwnerMessage(
+                val message = Message(
                     reservationId = reservationId,
-                    campsiteId = campsiteId,
-                    entrantId = entrantId,
+                    senderId = senderId,
                     text = text,
                     createdAt = System.currentTimeMillis()
                 )

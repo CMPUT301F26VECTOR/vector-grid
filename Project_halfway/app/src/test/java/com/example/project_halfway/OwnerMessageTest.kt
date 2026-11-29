@@ -12,10 +12,10 @@ class OwnerMessageTest {
         reservationId: String = "res1",
         campsiteId: String = "camp1",
         entrantId: String = "entrant1"
-    ) = OwnerMessage(
+    ) = Message(
         reservationId = reservationId,
         campsiteId = campsiteId,
-        entrantId = entrantId,
+        senderId = entrantId,
         text = text,
         createdAt = 1L
     )
@@ -32,14 +32,14 @@ class OwnerMessageTest {
 
     @Test
     fun messageOf500Characters_isAllowed() {
-        assertNull(message("a".repeat(OwnerMessage.MAX_LENGTH)).firstError())
+        assertNull(message("a".repeat(Message.MAX_LENGTH)).firstError())
     }
 
     @Test
     fun messageOver500Characters_isRejected() {
         assertEquals(
             "A message can be at most 500 characters.",
-            message("a".repeat(OwnerMessage.MAX_LENGTH + 1)).firstError()
+            message("a".repeat(Message.MAX_LENGTH + 1)).firstError()
         )
     }
 

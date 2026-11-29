@@ -112,6 +112,7 @@ fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
                     onJoinClick = {},
                     actionArea = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
                             Button(
                                 onClick = { screen = "waitlist" },
                                 modifier = Modifier.testTag("view_waitlist_button"),
