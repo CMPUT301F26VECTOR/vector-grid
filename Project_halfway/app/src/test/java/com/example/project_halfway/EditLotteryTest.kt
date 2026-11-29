@@ -101,4 +101,25 @@ class EditLotteryTest {
         assertEquals(false, fields.containsKey("waitingList"))
         assertEquals(false, fields.containsKey("winners"))
     }
+
+    @Test
+    fun aDrawWhileTheFormIsOpenBlocksTheSave() {
+        val changes = lotteryChanges(settings, listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(), changes))
+        assertEquals(false, canWriteLotteryEdit(lottery(drawn = true), changes))
+        assertEquals(false, canWriteLotteryEdit(null, changes))
+    }
+
+    @Test
+    fun entrantsWhoJoinedWhileTheFormIsOpenAreCounted() {
+        val changes = lotteryChanges(settings.copy(waitlistCapacity = "2"), listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2")), changes))
+        assertEquals(false, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2", "e3")), changes))
+    }
+
+    @Test
+    fun noLimitMeansAnyNumberMayBeWaiting() {
+        val changes = lotteryChanges(settings.copy(waitlistCapacity = ""), listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2", "e3")), changes))
+    }
 }

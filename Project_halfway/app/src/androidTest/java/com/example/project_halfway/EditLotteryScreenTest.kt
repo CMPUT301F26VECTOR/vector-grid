@@ -111,4 +111,21 @@ class EditLotteryScreenTest {
         composeRule.onNodeWithTag("edit_lottery_message").assertTextEquals("Please pick at least one campsite.")
         assertNull(savedId)
     }
+
+    @Test
+    fun aRefusedSaveIsReported() {
+        composeRule.setContent {
+            EditLotteryScreen(
+                campsiteId = "camp1",
+                initialLotteries = listOf(lottery("lot1", drawn = false)),
+                initialCampsites = listOf(campsite),
+                save = { _, _, onDone -> onDone(false) }
+            )
+        }
+
+        composeRule.onNodeWithTag("edit_lottery_pick_lot1").performClick()
+        composeRule.onNodeWithTag("edit_lottery_save").performClick()
+
+        composeRule.onNodeWithTag("edit_lottery_message").assertTextEquals(SAVE_FAILED_MESSAGE)
+    }
 }

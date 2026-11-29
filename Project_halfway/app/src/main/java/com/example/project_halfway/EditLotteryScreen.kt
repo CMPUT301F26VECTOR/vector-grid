@@ -93,7 +93,13 @@ fun EditLotteryScreen(
             lottery = chosen,
             ownerCampsites = ownerCampsites,
             save = save,
-            onBackToList = { editing = null }
+            onBackToList = {
+                editing = null
+                // Load again, so the list and the form show what was just saved
+                if (initialLotteries.isEmpty()) {
+                    LotteryRepository.getLotteriesForCampsite(campsiteId) { found -> lotteries = found }
+                }
+            }
         )
     }
 }
@@ -193,7 +199,7 @@ private fun EditLotteryForm(
                     saving = true
                     save(lottery.id, lotteryChanges(settings, selectedIds)) { worked ->
                         saving = false
-                        message = if (worked) "Lottery updated" else "Could not save, please try again."
+                        message = if (worked) "Lottery updated" else SAVE_FAILED_MESSAGE
                     }
                 }
             }
@@ -211,6 +217,9 @@ private fun EditLotteryForm(
         )
     }
 }
+
+/** Shown when saving fails, which includes the winners being drawn while the form was open. */
+const val SAVE_FAILED_MESSAGE = "Could not save. If registration has closed, the winners may already be drawn. Please try again."
 
 /** Shown when the owner opens a lottery whose winners were already drawn. */
 const val DRAWN_MESSAGE = "Winners already drawn, this lottery can't be changed."
@@ -315,8 +324,24 @@ fun lotteryChanges(
 }
 
 /**
+ * Says whether an edit may still be written, checked against the lottery as it
+ * is in Firestore at that moment. The form may have been open for a while, so
+ * the winners may have been drawn or more entrants may have joined since.
+ *
+ * @param latest the lottery as it is saved right now, or null if it is gone
+ * @param fields field name -> new value, from lotteryChanges
+ * @return true if it isn't drawn and the limit isn't below the waiting list
+ */
+fun canWriteLotteryEdit(latest: Lottery?, fields: Map<String, Any?>): Boolean {
+    if (latest == null || latest.isDrawn) return false
+    val capacity = fields["waitlistCapacity"] as? Int ?: return true
+    return capacity >= latest.waitingList.size
+}
+
+/**
  * Writes the changed fields to one lottery in Firestore, as the owner.
- * Fields whose value is null are deleted from the document.
+ * Fields whose value is null are deleted from the document. It runs in a
+ * transaction with canWriteLotteryEdit, so a draw that happens meanwhile wins.
  *
  * @param lotteryId the lottery's Firestore id
  * @param fields field name -> new value, from lotteryChanges
@@ -329,9 +354,16 @@ fun updateLottery(lotteryId: String, fields: Map<String, Any?>, onDone: (Boolean
         toWrite[name] = value ?: FieldValue.delete()
     }
 
-    FirebaseSecurity.ownerDb.collection("lotteries").document(lotteryId)
-        .update(toWrite)
-        .addOnSuccessListener { onDone(true) }
+    val document = FirebaseSecurity.ownerDb.collection("lotteries").document(lotteryId)
+
+    FirebaseSecurity.ownerDb.runTransaction { transaction ->
+        val data = transaction.get(document).data
+        val latest = if (data == null) null else LotteryRepository.fromMap(lotteryId, data)
+        val allowed = canWriteLotteryEdit(latest, fields)
+        if (allowed) transaction.update(document, toWrite)
+        allowed
+    }
+        .addOnSuccessListener { allowed -> onDone(allowed) }
         .addOnFailureListener {
             println("Updating the lottery failed: ${it.message}")
             onDone(false)
