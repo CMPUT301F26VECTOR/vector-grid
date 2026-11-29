@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -16,15 +18,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 
+/**
+ * Admin home: buttons for every admin screen, and for using the app as an
+ * entrant or a campsite owner with the admin's own account (US 03.11.01).
+ *
+ * Outstanding issues: none known.
+ *
+ * @param onSignOut called when SignOut is pressed
+ * @param onUseAsEntrant called when Use App as Entrant is pressed
+ * @param onUseAsOwner called when Use App as Campsite Owner is pressed
+ */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun AdminHomeScreen (onSignOut:()->Unit={}) {
+fun AdminHomeScreen (
+    onSignOut:()->Unit={},
+    onUseAsEntrant: () -> Unit = {},
+    onUseAsOwner: () -> Unit = {}
+) {
     //this design is taken exaclty from the auth gate we implemented
     // it design is same
     var myScreen by remember{ mutableStateOf("home") }
@@ -32,7 +49,7 @@ fun AdminHomeScreen (onSignOut:()->Unit={}) {
     when(myScreen) {
         "home" -> {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -173,6 +190,23 @@ fun AdminHomeScreen (onSignOut:()->Unit={}) {
                         text = "Owner Message Logs",
                         fontSize = 16.sp
                     )
+                }
+
+                // US 03.11.01: use the app with the admin's own account
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = onUseAsEntrant,
+                    colors = greenButtonColors(),
+                    modifier = Modifier.testTag("admin_use_as_entrant")
+                ) {
+                    Text(text = "Use App as Entrant", fontSize = 16.sp)
+                }
+                Button(
+                    onClick = onUseAsOwner,
+                    colors = greenButtonColors(),
+                    modifier = Modifier.testTag("admin_use_as_owner")
+                ) {
+                    Text(text = "Use App as Campsite Owner", fontSize = 16.sp)
                 }
                 Spacer(modifier = Modifier.height(60.dp))
                 Button(

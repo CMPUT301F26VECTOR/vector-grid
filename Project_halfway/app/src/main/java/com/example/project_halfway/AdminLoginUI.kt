@@ -38,10 +38,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Admin login screen. The account has to have role "admin" to get past it
+ * (US 03.11.01); AdminAccess explains how that is checked.
+ *
+ * Outstanding issues: there is no back arrow to the welcome screen, and the
+ * password is shown as it is typed.
+ *
+ * @param onLoginSuccess called once an admin is signed in
+ * @param signIn signs in and checks the role, giving null or a message;
+ * AdminAccess.signInAsAdmin by default, and replaced in tests
+ */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AdminLoginScreenUI (
-    onLoginSuccess: () -> Unit = {}
+    onLoginSuccess: () -> Unit = {},
+    signIn: (String, String, (String?) -> Unit) -> Unit = AdminAccess::signInAsAdmin
 ) {
     var Email by remember{ mutableStateOf("") }
     var Password by remember {mutableStateOf("")}
@@ -123,16 +135,20 @@ fun AdminLoginScreenUI (
                 onClick = {
                     //this part of code was made with ChatGPT OpenAI and TA resources 2026-10-25
                     //"help me with syntax and listeners for signin firebase"
-                    FirebaseSecurity.adminAuth.signInWithEmailAndPassword(Email.trim(),Password)
-                        .addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
+                    if (Email.isBlank() || Password.isBlank()) {
+                        loginMessage = "Please enter your email and password."
+                    } else {
+                        loginMessage = "Signing in..."
+                        // US 03.11.01: signs in, then lets only role "admin" through
+                        signIn(Email.trim(), Password) { problem ->
+                            if (problem == null) {
                                 loginMessage = "Login successful!"
                                 onLoginSuccess()
                             } else {
-                                loginMessage = task.exception?.localizedMessage
-                                    ?: "Login failed"
+                                loginMessage = problem
                             }
                         }
+                    }
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xff566C11)

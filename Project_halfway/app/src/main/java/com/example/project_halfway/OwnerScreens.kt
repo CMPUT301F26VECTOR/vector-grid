@@ -56,9 +56,11 @@ import com.example.project_halfway.CampsiteRepository.updateLocation
  * @param ownerId user id of the signed in owner; saved on new campsites and
  * used to load My Campsites
  * @param onSignOut called when the owner presses Sign Out on the owner home
+ * @param adminActing true when an admin uses these screens with their admin
+ * account (US 03.11.01); the owner home's button then goes back to the admin home
  */
 @Composable
-fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
+fun OwnerScreens(ownerId: String, onSignOut: () -> Unit, adminActing: Boolean = false) {
 
     // Which owner screen is open: "home", "register", "mine", "details", "edit",
     // "waitlist", "createLottery", "lotteryCampsites", "reservations",
@@ -293,7 +295,8 @@ fun OwnerScreens(ownerId: String, onSignOut: () -> Unit) {
                 onSignOut = onSignOut,
                 onRegisterClick = { screen = "register" },
                 onMyCampsitesClick = { screen = "mine" },
-                onReservationsClick = { screen = "reservations" }
+                onReservationsClick = { screen = "reservations" },
+                adminActing = adminActing
             )
         }
     }

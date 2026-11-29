@@ -99,11 +99,15 @@ import com.google.firebase.auth.FirebaseAuth
  *
  * @param onExit called when SIGNOUT is pressed
  * @param onBrowseClick called when the Browse Campsites card is pressed
+ * @param adminActing true when an admin uses this screen with their admin account
+ * (US 03.11.01): Delete Profile is hidden, because it would delete the admin
+ * account, and Signout becomes Back to Admin
  */
 @Composable
 fun EntrantHomeScreenUI(
     onExit: () -> Unit,
-    onBrowseClick: () -> Unit = {}
+    onBrowseClick: () -> Unit = {},
+    adminActing: Boolean = false
 ) {
     var emailEdited by remember { mutableStateOf("") }
     var PNedited by remember { mutableStateOf("") }
@@ -418,6 +422,7 @@ fun EntrantHomeScreenUI(
         Row(modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)){
 
+            if (!adminActing) {
             Button(
                 onClick={
                     openDialog = true
@@ -427,6 +432,7 @@ fun EntrantHomeScreenUI(
             ){
                 Text(text="Delete Profile", fontWeight = FontWeight.Bold)
             }
+            }
             Button(
                 onClick={
                     onExit()
@@ -434,7 +440,7 @@ fun EntrantHomeScreenUI(
                 modifier = Modifier.weight(1f).height(48.dp),
                 colors = whiteButtonColors()
             ){
-                Text(text="Signout", fontWeight = FontWeight.Bold)
+                Text(text = if (adminActing) "Back to Admin" else "Signout", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -467,7 +473,7 @@ fun profileImageEntrant(uid:String) {
     // since we have the uid we will trace back the entrant database
     val db = FirebaseSecurity.db
     val context = LocalContext.current
-    val firebaseStorage = remember { FirebaseStorage.getInstance() }
+    val firebaseStorage = remember { FirebaseStorage.getInstance(FirebaseSecurity.auth.app) }
     //this variable is added beacuse we need to keep in check if image upload
     //is on going or not
     var Loading by remember { mutableStateOf(false) }
