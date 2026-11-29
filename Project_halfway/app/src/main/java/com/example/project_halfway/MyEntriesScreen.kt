@@ -55,12 +55,11 @@ private val EntriesGreen = Color(0xFF566C11)
  * Outstanding issues: the Reservations tab (US 01.06.01, 01.06.02, 01.07.01)
  * is not done yet, it just shows a message for now.
  *
- * @param onBackClick called when the back arrow is pressed
- *
- *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
+ *
+ * @param onBackClick called when the back arrow is pressed
  */
 
 @Composable
@@ -108,7 +107,7 @@ fun MyEntriesScreen(onBackClick: () -> Unit) {
         when (selectedTab) {
             1 -> WaitlistedTab()
             // TODO: Reservations tab (US 01.06.01, 01.06.02, 01.07.01)
-            0 -> NotDoneYetText("Your reservations will show here")
+            0 -> ActiveReservationsTab()
             // Draw results, and reserving dates for a win (US 02.05.01, 02.04.04)
             else -> LotteryResultsTab()
         }

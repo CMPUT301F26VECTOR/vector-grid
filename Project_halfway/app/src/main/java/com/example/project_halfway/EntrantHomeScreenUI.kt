@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.widget.Toast
@@ -395,6 +396,19 @@ fun EntrantHomeScreenUI(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Parneet: card for scanning a campsite's QR code (US 01.12.01)
+        HomeCard(
+            icon = Icons.Outlined.QrCodeScanner,
+            title = "Scan QR Code",
+            subtitle = "Scan a campsite poster to see its details",
+            onClick = {
+                QrScanner.scanAndOpen(context) { error ->
+                    Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
         // Card for the app's policy and lottery guidelines
         HomeCard(
             icon = Icons.Outlined.Info,
@@ -445,13 +459,11 @@ private fun DetailLine(label: String, value: String) {
     }
 }
 
-//@Preview(showBackground = true, showSystemUi = true)
-//@Composable
-//fun EntrantHomeScreenPreview() {
-//    EntrantHomeScreenUI()
-//}
 
-
+// AI Assistance: This part of the code has been implemented in collaboration with OpenAI ChatGPT 2026-11-11
+// The idea was mine to how to make all the details of the picture
+//"provide me the syntax, dependencies needed for image picker and how to upload, remove
+// and update the profile picture"
 // this part of the code has been implemented with OpenAI ChatGPT 2026-11-11,
 @Composable
 fun profileImageEntrant(uid:String) {

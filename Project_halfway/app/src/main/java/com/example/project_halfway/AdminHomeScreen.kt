@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun AdminHomeScreen () {
+fun AdminHomeScreen (onSignOut:()->Unit={}) {
     //this design is taken exaclty from the auth gate we implemented
     // it design is same
     var myScreen by remember{ mutableStateOf("home") }
@@ -144,6 +144,49 @@ fun AdminHomeScreen () {
                         fontSize = 16.sp
                     )
                 }
+
+                // Parneet: notification logs (US 03.08.01)
+                Button(
+                    onClick = {
+                        myScreen = "NotificationLogs"
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppGreen
+                    )
+                ) {
+                    Text(
+                        text = "Notification Logs",
+                        fontSize = 16.sp
+                    )
+                }
+
+                // Parneet: owner message logs (US 03.12.01)
+                Button(
+                    onClick = {
+                        myScreen = "MessageLogs"
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppGreen
+                    )
+                ) {
+                    Text(
+                        text = "Owner Message Logs",
+                        fontSize = 16.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(60.dp))
+                Button(
+                    onClick = {
+
+                        onSignOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppGreen
+                    )
+                ){
+                    Text(text = "SignOut",
+                        fontSize = 15.sp)
+                }
             }
         }
 
@@ -180,6 +223,21 @@ fun AdminHomeScreen () {
 
         "Ratings" -> {
             AdminRatingsScreen(
+                toback = { myScreen = "home" }
+            )
+        }
+
+        // Parneet: the two log screens (US 03.08.01, US 03.12.01)
+        "NotificationLogs" -> {
+            NotificationLogsUI(
+                ownerMessagesOnly = false,
+                toback = { myScreen = "home" }
+            )
+        }
+
+        "MessageLogs" -> {
+            NotificationLogsUI(
+                ownerMessagesOnly = true,
                 toback = { myScreen = "home" }
             )
         }

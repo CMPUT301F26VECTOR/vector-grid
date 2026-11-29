@@ -42,6 +42,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 /**
  * The Lottery tab of My Reservations & Entries: the entrant's draw results
@@ -51,10 +54,11 @@ import androidx.compose.runtime.DisposableEffect
  *
  * An entrant with a reservation can also write a message to the campsite
  * owner under it (US 01.14.01, see MessageOwnerSection).
- *
- * Outstanding issues: a reservation can't be changed or cancelled yet
- * (US 01.07.01), and multi-campsite lotteries aren't supported (US 01.04.02).
  * The owner can't read the entrant's messages yet; that is the owner's story.
+ *
+ * Supports campsite selection, date availability, offer decline,
+ * booking review and reservation confirmation.
+ *
  */
 @Composable
 fun LotteryResultsTab() {
@@ -68,6 +72,8 @@ fun LotteryResultsTab() {
     var message by remember { mutableStateOf("") }
     // the win the entrant is reserving dates for, while the calendar is open
     var reserving by remember { mutableStateOf<LotteryResultNotification?>(null) }
+    // Reservation confirmation (US 01.05.01)
+    var confirmedReservation by remember { mutableStateOf<Reservation?>(null) }
     // The winning offer the entrant wants to decline (US 01.04.03).
     var declining by remember { mutableStateOf<LotteryResultNotification?>(null) }
 
@@ -86,7 +92,13 @@ fun LotteryResultsTab() {
                 }
             }
             ReservationRepository.getForEntrant(entrantId) { list ->
-                for (reservation in list) reservations[reservation.lotteryId] = reservation
+                for (reservation in list) {
+                    reservations[reservation.lotteryId] = reservation
+                    CampsiteRepository.getById(reservation.campsiteId) { campsite ->
+                        campsiteNames[reservation.campsiteId] =
+                            campsite.getCampsiteName()
+                    }
+                }
                 loading = false
             }
         }
@@ -107,7 +119,9 @@ fun LotteryResultsTab() {
         for (result in results.toList()) {
             val reservation = reservations[result.lotteryId]
             LotteryResultCard(
-                campsiteName = campsiteNames[result.campsiteId] ?: "Campsite",
+                campsiteName = campsiteNames[
+                    reservation?.campsiteId ?: result.campsiteId
+                ] ?: "Campsite",
                 message = result.message,
                 isWin = result.isWin(),
                 reservedText = reservation?.let { WaitlistHelper.reservedText(it) },
@@ -137,10 +151,28 @@ fun LotteryResultsTab() {
             onReserved = { reservation ->
                 reservations[reservation.lotteryId] = reservation
                 reserving = null
-                message = "Your dates are reserved"
+
+                CampsiteRepository.getById(reservation.campsiteId) { campsite ->
+                    campsiteNames[reservation.campsiteId] =
+                        campsite.getCampsiteName()
+                }
+
+                confirmedReservation = reservation
             }
         )
     }
+    // Show confirmation after successful reservation (US 01.05.01)
+    confirmedReservation?.let { reservation ->
+        ReservationConfirmationDialog(
+            reservation = reservation,
+            campsiteName = campsiteNames[reservation.campsiteId]
+                ?: "Campsite",
+            onDismiss = {
+                confirmedReservation = null
+            }
+        )
+    }
+
     // Confirms that the entrant wants to decline their winning offer (US 01.04.03).
     val offer = declining
 
@@ -347,6 +379,8 @@ fun ReserveDatesDialog(
 ) {
     var lottery by remember { mutableStateOf<Lottery?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
+    // Selected campsite for US 01.04.02
+    var selectedCampsiteId by remember(lotteryId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(lotteryId) {
         LotteryRepository.getById(lotteryId) { found ->
@@ -368,7 +402,30 @@ fun ReserveDatesDialog(
             )
         }
     } else {
-        BookingPeriodPicker(entrantId, loaded, onDismiss, onReserved)
+        val multipleCampsites = loaded.campsiteIds.size > 1
+
+        if (multipleCampsites && selectedCampsiteId == null) {
+            CampsiteSelectionDialog(
+                campsiteIds = loaded.campsiteIds,
+                onSelect = { selectedCampsiteId = it },
+                onDismiss = onDismiss
+            )
+        } else {
+            BookingPeriodPicker(
+                entrantId = entrantId,
+                lottery = loaded,
+                onDismiss = {
+                    if (multipleCampsites) {
+                        selectedCampsiteId = null
+                    } else {
+                        onDismiss()
+                    }
+                },
+                onReserved = onReserved,
+                selectedCampsiteId = selectedCampsiteId
+                    ?: loaded.campsiteId
+            )
+        }
     }
 }
 
@@ -379,32 +436,34 @@ private fun BookingPeriodPicker(
     entrantId: String,
     lottery: Lottery,
     onDismiss: () -> Unit,
-    onReserved: (Reservation) -> Unit
+    onReserved: (Reservation) -> Unit,
+    selectedCampsiteId: String = lottery.campsiteId
+
 ) {
     var campsite by remember { mutableStateOf<CampsiteModel?>(null) }
-    LaunchedEffect(lottery.campsiteId) {
-        CampsiteRepository.getById(lottery.campsiteId) { found ->
+    LaunchedEffect(selectedCampsiteId) {
+        CampsiteRepository.getById(selectedCampsiteId) { found ->
             campsite = found
         }
     }
     //for us 01.04.01
-    var bookedReservations by remember(lottery.campsiteId) {
+    var bookedReservations by remember(selectedCampsiteId) {
         mutableStateOf<List<Reservation>>(emptyList())
     }
-    var availabilityLoading by remember(lottery.campsiteId) {
+    var availabilityLoading by remember(selectedCampsiteId) {
         mutableStateOf(true)
     }
-    var availabilityError by remember(lottery.campsiteId) {
+    var availabilityError by remember(selectedCampsiteId) {
         mutableStateOf(false)
     }
 
 
-    DisposableEffect(lottery.campsiteId) {
+    DisposableEffect(selectedCampsiteId) {
         availabilityLoading = true
         availabilityError = false
 
         val listener = ReservationRepository.listenForCampsiteReservations(
-            lottery.campsiteId
+            selectedCampsiteId
         ) { found ->
             if (found == null) {
                 availabilityError = true
@@ -449,6 +508,14 @@ private fun BookingPeriodPicker(
         selectableDates = bookable
     )
     var rulesAgreed by remember { mutableStateOf(false) }
+
+    //Guest count for US 01.05.01
+    var guests by remember { mutableStateOf("1") }
+    val guestCount = guests.toIntOrNull() ?: 0
+    val validGuests = campsite?.let {
+        guestCount in 1..it.getOccupancy()
+    } ?: false
+
     val start = state.selectedStartDateMillis
     val end = state.selectedEndDateMillis
 
@@ -465,10 +532,57 @@ private fun BookingPeriodPicker(
             datesAvailable &&
             !availabilityLoading &&
             !availabilityError &&
-            rulesAgreed
+            rulesAgreed &&
+            validGuests
 
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    // Booking review for US 01.04.02
+    var pendingReservation by remember { mutableStateOf<Reservation?>(null) }
+    val pending = pendingReservation
+    val selectedCampsite = campsite
+
+    if (pending != null && selectedCampsite != null) {
+        val nights = ((end!! - start!!) / 86_400_000L) + 1
+        val subtotal = nights * selectedCampsite.getPricePerNight()
+        val gst = subtotal * 0.05
+
+        BookCampsiteDialog(
+            campsite = selectedCampsite,
+            reservation = pending,
+            nights = nights,
+            subtotal = subtotal,
+            gst = gst,
+            saving = saving,
+            error = error,
+            onBook = {
+                if (!valid) {
+                    pendingReservation = null
+                    error = "Please select available dates."
+                } else {
+                    saving = true
+                    error = ""
+
+                    ReservationRepository.save(pending) { saved ->
+                        saving = false
+
+                        if (saved != null) {
+                            pendingReservation = null
+                            onReserved(saved)
+                        } else {
+                            error = "Could not reserve, try again."
+                        }
+                    }
+                }
+            },
+            onBack = {
+                pendingReservation = null
+                error = ""
+            }
+        )
+
+        return
+    }
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -477,24 +591,26 @@ private fun BookingPeriodPicker(
                 enabled = valid && !saving,
                 onClick = {
                     if (start != null && end != null && lottery.isWithinBookingPeriod(start, end)) {
-                        saving = true
+                        val nights = ((end - start) / 86_400_000L) + 1
+                        val subtotal = nights * (campsite?.getPricePerNight() ?: 0.0)
+                        val gst = subtotal * 0.05
+                        val totalCost = subtotal + gst
                         val reservation = Reservation(
                             entrantId = entrantId,
                             lotteryId = lottery.id,
-                            campsiteId = lottery.campsiteId,
+                            campsiteId = selectedCampsiteId,
                             startDate = CampsiteForm.millisToDate(start),
                             endDate = CampsiteForm.millisToDate(end),
                             createdAt = System.currentTimeMillis(),
-                            rulesAgreed = rulesAgreed
+                            guests = guestCount,
+                            rulesAgreed = rulesAgreed,
+                            totalCost = totalCost
                         )
-                        ReservationRepository.save(reservation) { saved ->
-                            saving = false
-                            if (saved != null) onReserved(saved) else error = "Could not reserve, try again."
-                        }
+                        pendingReservation = reservation
                     }
                 }
             ) {
-                Text("Reserve", color = if (valid) AppGreen else Color.Gray)
+                Text("Continue to booking", color = if (valid) AppGreen else Color.Gray)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = AppGreen) } }
@@ -512,6 +628,24 @@ private fun BookingPeriodPicker(
                 state = state,
                 modifier = Modifier.height(460.dp),
                 showModeToggle = false
+            )
+
+            // Guest input for US 01.05.01
+            OutlinedTextField(
+                value = guests,
+                onValueChange = { guests = it },
+                label = { Text("Number of guests") },
+                supportingText = {
+                    Text("Maximum guests: ${campsite?.getOccupancy() ?: 0}")
+                },
+                isError = !validGuests,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
             )
 
             Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
