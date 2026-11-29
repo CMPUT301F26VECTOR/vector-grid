@@ -83,13 +83,15 @@ import androidx.compose.ui.platform.LocalContext
  * @param onBackClick called when the back arrow is pressed; null shows no arrow
  * @param existing the campsite to edit, or null to register a new one
  * @param onSaved called with the saved campsite after an edit is saved
+ * @param save saves a campsite and says whether it worked; Firestore by default, replaced in tests
  */
 @Composable
 fun RegisterCampsiteScreen(
     ownerId: String = "",
     onBackClick: (() -> Unit)? = null,
     existing: CampsiteModel? = null,
-    onSaved: (CampsiteModel) -> Unit = {}
+    onSaved: (CampsiteModel) -> Unit = {},
+    save: (CampsiteModel, (Boolean) -> Unit) -> Unit = CampsiteRepository::save
 ) {
     // The form starts empty for a new campsite, or filled in when editing
     val start = remember(existing) { existing?.let { CampsiteForm.fromCampsite(it) } ?: CampsiteForm() }
@@ -119,6 +121,8 @@ fun RegisterCampsiteScreen(
 
     // Message shown under the Save button (an error, "Saving..." or "Listing created")
     var message by remember { mutableStateOf("") }
+    // true while saving and once a new campsite is made, so one press makes one campsite
+    var saveLocked by remember { mutableStateOf(false) }
     var imageUploading by remember { mutableStateOf(false) }
     var imageMessage by remember { mutableStateOf("") }
     var imageURL by remember (existing){
@@ -284,6 +288,7 @@ fun RegisterCampsiteScreen(
         Spacer(modifier = Modifier.height(12.dp))
         Button(
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_button"),
+            enabled = !saveLocked,
             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AppGreen),
             onClick = {
                 val form = CampsiteForm(
@@ -315,8 +320,10 @@ fun RegisterCampsiteScreen(
                     message = "Please wait for the image to finish uploading."
                 } else {
                     message = "Saving..."
+                    saveLocked = true
                     val campsite = form.toCampsite(ownerId, existing)
-                    CampsiteRepository.save(campsite) { worked ->
+                    save(campsite) { worked ->
+                        saveLocked = worked && existing == null
                         if (!worked) {
                             message = "Could not save, please try again."
                         } else if (existing == null) {

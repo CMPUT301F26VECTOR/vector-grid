@@ -116,7 +116,9 @@ object NotificationRepository {
                 for (doc in result.documents) {
                     val data = doc.data
                     if (data != null) {
-                        list.add(EntrantNotification.fromMap(doc.id, data))
+                        val n = EntrantNotification.fromMap(doc.id, data)
+                        // each entrant has a copy of an owner message; the log below has it once
+                        if (!n.isOwnerMessage()) list.add(n)
                     }
                 }
                 // then add the owner messages

@@ -20,6 +20,7 @@ fun OwnerCardUIlIST (currowner: Owner, onDelete: () -> Unit) {
 
     AdminCard {
         AdminCardTitle("Owner's Name: ${currowner.Name}")
+        AdminCardLine("Role: Campsite owner")
         AdminCardLine("Email Address: ${currowner.EmailAddress}")
         AdminDeleteButton("Delete Button", onClick = { openDialog = true })
     }

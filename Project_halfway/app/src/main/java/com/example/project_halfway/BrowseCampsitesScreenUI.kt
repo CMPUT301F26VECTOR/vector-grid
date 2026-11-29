@@ -1,6 +1,8 @@
 
 package com.example.project_halfway
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -50,11 +51,17 @@ private val BrowseGreen = Color(0xFF566C11)
  *
  * @param onBackClick Returns to Entrant Home.
  * @param onFilterClick Optional callback when filters are opened.
+ * @param loadCampsites loads every campsite, or gives an error; Firestore by default, replaced in tests
+ * @param loadLottery loads a campsite's open lottery, or null; Firestore by default, replaced in tests
  */
 @Composable
 fun BrowseCampsitesScreenUI(
     onBackClick: () -> Unit = {},
-    onFilterClick: () -> Unit = {}
+    onFilterClick: () -> Unit = {},
+    loadCampsites: ((String) -> Unit, (List<CampsiteModel>) -> Unit) -> Unit = { onFailure, onResult ->
+        CampsiteRepository.getAll(onFailure = onFailure, onResult = onResult)
+    },
+    loadLottery: (String, (Lottery?) -> Unit) -> Unit = LotteryRepository::getActiveLottery
 ) {
     var searchText by rememberSaveable {
         mutableStateOf("")
@@ -102,12 +109,12 @@ fun BrowseCampsitesScreenUI(
 
     // Retrieve campsite listings from Firebase.
     LaunchedEffect(Unit) {
-        CampsiteRepository.getAll(
-            onFailure = {
+        loadCampsites(
+            {
                 loadError = "Could not load campsites. Check your connection and try again."
                 isLoading = false
             },
-            onResult = { loadedCampsites ->
+            { loadedCampsites ->
                 campsites = loadedCampsites
                 isLoading = false
             }
@@ -158,6 +165,15 @@ fun BrowseCampsitesScreenUI(
             actionArea = {
                 Column {
                     LotterySection(chosen.getId())
+                    RatingSection(
+                        chosen.getId(),
+                        onRated = {
+                            CampsiteRepository.getById(chosen.getId()) { updated ->
+                                campsites = campsites.map { if (it.getId() == updated.getId()) updated else it }
+                                if (selectedCampsite?.getId() == updated.getId()) selectedCampsite = updated
+                            }
+                        }
+                    )
                     ReviewSection(chosen.getId())
                 }
             }
@@ -184,31 +200,17 @@ fun BrowseCampsitesScreenUI(
         )
     } else {
         // Display Browse Campsites.
+        LightStatusBarIcons()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(BrowseGreen)
-                .padding(16.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
             // Back arrow and title.
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color.White
-                    )
-                }
-
-                Text(
-                    text = "Browse Campsites",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
+            GreenScreenHeader(title = "Browse Campsites", onBackClick = onBackClick)
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -297,7 +299,7 @@ fun BrowseCampsitesScreenUI(
                         // Loaded once per campsite; null (no tag) until it arrives or if none.
                         var lotteryText by remember(campsite.getId()) { mutableStateOf<String?>(null) }
                         LaunchedEffect(campsite.getId()) {
-                            LotteryRepository.getActiveLottery(campsite.getId()) { lottery ->
+                            loadLottery(campsite.getId()) { lottery ->
                                 lotteryText = lottery?.let {
                                     WaitlistHelper.daysLeftText(it, System.currentTimeMillis())
                                 }
@@ -387,31 +389,18 @@ private fun CampFilterScreenUI(
         guests.isBlank() ||
                 (guests.toIntOrNull() ?: 0) > 0
 
+    LightStatusBarIcons()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(BrowseGreen)
-            .padding(16.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     ) {
         // Back arrow and title.
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = Color.White
-                )
-            }
-
-            Text(
-                text = "Add Search Filters",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-        }
+        GreenScreenHeader(title = "Add Search Filters", onBackClick = onBackClick)
 
         Spacer(modifier = Modifier.height(12.dp))
 

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 /**
  * The campsite owner sign-up screen: the CamperMax logo, then a white panel
  * with first name, last name, email and password, on the app's green (the
- * same look as Browse Campsites). Creates the owner's account through FirebaseSecurity.ownerAuth
+ * same look as Browse Campsites). Creates the owner's account through OwnerAccess
  * and saves an Owner profile (role "owner") in the Firestore "Users"
  * collection.
  *
@@ -51,17 +51,18 @@ import androidx.compose.ui.unit.sp
  *   OpenAI ChatGPT on 2026-10-24. Prompt: "Provide the firebase syntax for
  *   creating a user and aslo how to add listeners"
  *
- * Outstanding issues: the boxes are not checked before sending (e.g. blank
- * names), and if saving the profile to Firestore fails no message is shown.
+ * Outstanding issues: none known.
  *
  * @param onSignUpSuccess called once the account and profile are saved
  * @param onBackClick called when the back arrow is pressed; null shows no arrow
+ * @param signUp makes the account and gives null or a message; OwnerAccess.signUp by default, replaced in tests
  */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun SignUpScreen (
     onSignUpSuccess: () -> Unit = {},
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    signUp: (String, String, String, String, (String?) -> Unit) -> Unit = OwnerAccess::signUp
 ) {
 
     var firstName by remember{ mutableStateOf("") }
@@ -69,6 +70,8 @@ fun SignUpScreen (
     var Email by remember{mutableStateOf("")}
     var password by remember {mutableStateOf("")}
     var createMessage by remember{mutableStateOf("")}
+    // true until Firebase answers, so one press makes one account
+    var creating by remember { mutableStateOf(false) }
 
     LightStatusBarIcons()
 
@@ -165,54 +168,21 @@ fun SignUpScreen (
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
+                enabled = !creating,
                 onClick = {
-
-                    val ownerFirstName =firstName.trim()
-                    val ownerLastName = lastName.trim()
-                    val ownerEmail = Email.trim()
-
                     // AI-assisted: see the AI assistance note in this function's KDoc
-                    FirebaseSecurity.ownerAuth.createUserWithEmailAndPassword(Email.trim(),password)
-                        .addOnCompleteListener { task ->
-                            if (task.isSuccessful){
-                                var user = FirebaseSecurity.ownerAuth.currentUser
-                                if (user!=null) {
-
-                                    val owner  = Owner(
-                                        Name = "$ownerFirstName $ownerLastName",
-                                        EmailAddress = ownerEmail,
-                                        ProfilePictureURL = "",
-                                        uid =user.uid
-                                    )
-
-                                    val userData = hashMapOf(
-                                        "Name" to owner.Name,
-                                        "EmailAddress" to owner.EmailAddress,
-                                        "ProfilePictureURL" to owner.ProfilePictureURL,
-                                        "uid" to owner.uid,
-                                        "role" to "owner"
-                                    )
-
-
-                                    FirebaseSecurity.ownerDb
-                                        .collection("Users")
-                                        .document(owner.uid)
-                                        .set(userData)
-                                        .addOnSuccessListener { createMessage = "Successful creation"
-                                            createMessage = "Successful creation"
-                                            onSignUpSuccess()}
-                                    firstName =""
-                                    lastName =""
-                                    Email =""
-                                    password=""
-                                }
-
-                            }
-                            else{
-                                createMessage = "failed Creation!"
-                            }
-
+                    val problem = OwnerAccess.signUpError(firstName, lastName, Email, password)
+                    if (problem != null) {
+                        createMessage = problem
+                    } else {
+                        creating = true
+                        createMessage = "Creating your account..."
+                        signUp(firstName, lastName, Email, password) { refused ->
+                            creating = false
+                            createMessage = refused ?: "Successful creation"
+                            if (refused == null) onSignUpSuccess()
                         }
+                    }
                 },
                 colors = greenButtonColors()
             ) {

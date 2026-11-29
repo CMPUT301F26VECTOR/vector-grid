@@ -194,6 +194,7 @@ fun LotteryButton(
     }
 }
 
+/** Android Studio preview of an open lottery the entrant hasn't joined. */
 @Preview(showBackground = true)
 @Composable
 fun LotteryButtonPreview() {

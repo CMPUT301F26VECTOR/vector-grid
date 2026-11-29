@@ -10,6 +10,11 @@ import androidx.compose.ui.graphics.Color
 /**
  * Confirms reservation cancellation (US 01.07.01).
  *
+ * Outstanding issues: none known.
+ *
+ * @param campsiteName the reserved campsite's name
+ * @param onConfirm called when Cancel reservation is pressed
+ * @param onDismiss called when Keep reservation is pressed
  */
 
 @Composable

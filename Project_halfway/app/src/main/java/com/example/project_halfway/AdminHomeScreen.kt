@@ -1,5 +1,6 @@
 package com.example.project_halfway
 
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -93,6 +94,14 @@ fun AdminHomeScreen (
                         subtitle = "See and remove registered campsites",
                         onClick = { myScreen = "campsites" }
                     )
+                    // US 03.05.01
+                    HomeCard(
+                        icon = Icons.Outlined.Groups,
+                        title = "All Profiles",
+                        subtitle = "Everyone, with their role",
+                        onClick = { myScreen = "allProfiles" },
+                        modifier = Modifier.testTag("admin_all_profiles_card")
+                    )
                     HomeCard(
                         icon = Icons.Outlined.AccountCircle,
                         title = "Entrant Profiles",
@@ -176,6 +185,12 @@ fun AdminHomeScreen (
 
         "campsites" -> {
             CampsiteListUI(
+                toback = { myScreen = "home" }
+            )
+        }
+
+        "allProfiles" -> {
+            AdminProfilesScreen(
                 toback = { myScreen = "home" }
             )
         }

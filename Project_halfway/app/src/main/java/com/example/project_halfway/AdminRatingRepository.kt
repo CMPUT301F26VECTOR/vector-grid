@@ -12,13 +12,24 @@ package com.example.project_halfway
  */
 object AdminRatingRepository {
 
-    /** Returns the ratings without the one at [index]. A bad index changes nothing. */
+    /**
+     * Gives the ratings without one of them. A bad index changes nothing.
+     *
+     * @param ratings the campsite's ratings
+     * @param index which rating to leave out
+     * @return the other ratings, in the same order
+     */
     fun withoutRating(ratings: List<Double>, index: Int): List<Double> {
         if (index !in ratings.indices) return ratings
         return ratings.filterIndexed { i, _ -> i != index }
     }
 
-    /** Loads every campsite using the admin database. */
+    /**
+     * Loads every campsite using the admin database.
+     *
+     * @param onResult gets every campsite
+     * @param onError gets a message to show if loading failed
+     */
     fun getCampsites(onResult: (List<CampsiteModel>) -> Unit, onError: (String) -> Unit) {
         FirebaseSecurity.adminDB.collection("campsites").get()
             .addOnSuccessListener { snapshot ->
@@ -31,7 +42,13 @@ object AdminRatingRepository {
             .addOnFailureListener { onError("Could not load campsites") }
     }
 
-    /** Saves the campsite's ratings list again without the rating at [index]. */
+    /**
+     * Saves the campsite's ratings list again without one rating.
+     *
+     * @param campsite the campsite whose rating is removed
+     * @param index which of its ratings to remove
+     * @param onDone gets true once it is saved, false if it failed
+     */
     fun removeRating(campsite: CampsiteModel, index: Int, onDone: (Boolean) -> Unit) {
         val newRatings = withoutRating(campsite.getRatings(), index)
         FirebaseSecurity.adminDB.collection("campsites").document(campsite.getId())

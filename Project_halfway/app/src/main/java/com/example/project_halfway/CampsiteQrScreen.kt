@@ -73,12 +73,12 @@ fun CampsiteQrScreen(campsite: CampsiteModel, onBackClick: () -> Unit = {}) {
             .background(AppGreen)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(start = 8.dp, end = 16.dp, bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     ) {
         GreenScreenHeader(title = "Campsite QR Code", onBackClick = onBackClick)
         Spacer(Modifier.height(HeaderGap))
 
-        WhitePanel(modifier = Modifier.padding(start = 8.dp).weight(1f), scrollable = true) {
+        WhitePanel(modifier = Modifier.weight(1f), scrollable = true) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(campsite.getCampsiteName(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -109,7 +109,7 @@ fun CampsiteQrScreen(campsite: CampsiteModel, onBackClick: () -> Unit = {}) {
                 context.startActivity(Intent.createChooser(send, "Share campsite"))
             },
             colors = whiteButtonColors(),
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp).height(48.dp).testTag("campsite_qr_share")
+            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("campsite_qr_share")
         ) {
             Text("Share", fontWeight = FontWeight.Bold)
         }

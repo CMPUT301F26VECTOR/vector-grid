@@ -153,12 +153,12 @@ fun ScanQrScreen(
             .background(AppGreen)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(start = 8.dp, end = 16.dp, bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     ) {
         GreenScreenHeader(title = "Scan QR Code", onBackClick = onBackClick)
         Spacer(Modifier.height(HeaderGap))
 
-        WhitePanel(modifier = Modifier.padding(start = 8.dp), scrollable = true) {
+        WhitePanel(scrollable = true) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = AppGreen, modifier = Modifier.size(72.dp))
                 PanelGap()
@@ -251,7 +251,12 @@ const val NO_CODE_IN_IMAGE = "No QR code was found in this image."
 /** Shown when the entrant doesn't allow the camera. */
 const val CAMERA_REFUSED = "Camera access is needed to scan. You can import an image instead."
 
-/** Says whether the app may use the camera. */
+/**
+ * Says whether the app may use the camera.
+ *
+ * @param context the screen that wants to scan
+ * @return true if the entrant has allowed it
+ */
 fun hasCameraPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 

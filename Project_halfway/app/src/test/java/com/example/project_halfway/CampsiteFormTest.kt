@@ -4,9 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-// Tests for CampsiteForm, the checks behind the Register Campsite screen
-// (US 02.01.01, US 02.01.02). No Android or Firestore needed.
-
+/**
+ * Unit tests for the checks on the campsite form and the campsite it builds
+ * (US 02.01.01, 02.01.02).
+ */
 class CampsiteFormTest {
 
     // A form filled in the way a real owner might, like our mockup's Site 56A.

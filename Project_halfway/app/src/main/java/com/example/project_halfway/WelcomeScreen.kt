@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The first screen of the app: the CamperMax logo, then a choice to continue
- * as an Entrant or as a Campsite Owner. AuthGate decides what each button does.
+ * as an Entrant, a Campsite Owner or an Admin. AuthGate decides what each button does.
  *
  * **AI assistance (Varun Talwar):** OpenAI ChatGPT was used for the button click
  * handling on 2026-10-24. Prompt: "how can improve my code to have click"
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
  *
  * @param onEntrantClick called when Entrant is pressed (signs in with the device)
  * @param onOwnerClick called when Campsite Owner is pressed (opens the owner login)
+ * @param onAdminClick called when Admin is pressed (opens the admin login)
  */
 @Composable
 fun WelcomeScreen(

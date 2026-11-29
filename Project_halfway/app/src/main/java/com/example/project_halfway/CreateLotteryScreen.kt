@@ -73,7 +73,7 @@ fun CreateLotteryScreen(
         LaunchedEffect(ownerId) {
             if (initialCampsites.isEmpty()) {
                 // Every campsite, so the owner can add other owners' campsites (US 02.04.08). Their own come first.
-                CampsiteRepository.getAll { found ->
+                CampsiteRepository.getAll(db = FirebaseSecurity.ownerDb) { found ->
                     ownerCampsites = found.sortedByDescending { it.getOwnerId() == ownerId }
                 }
             }

@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
  * [entrantId] and [send] have defaults that use Firebase, so tests can pass a
  * fake [send] and need no Firebase.
  *
+ * Outstanding issues: Send stays on while a message is being sent.
+ *
  * @param reservationId the reservation the message is about
  * @param campsiteId the campsite the reservation is for
  * @param entrantId id of the signed-in entrant

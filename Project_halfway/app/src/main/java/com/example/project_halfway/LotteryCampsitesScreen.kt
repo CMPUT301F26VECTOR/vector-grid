@@ -115,6 +115,7 @@ fun LotteryCampsitesScreen(campsiteId: String, ownerId: String) {
  * @param registrationStarted true once registration has opened; Remove is turned off then
  * @param message what to show under the list ("Saving...", errors)
  * @param onRemove called with the campsite's id when the owner presses Remove
+ * @param otherOwnerIds ids of campsites that belong to another owner (US 02.04.08); they can't be removed
  */
 @Composable
 fun LotteryCampsitesList(
@@ -181,15 +182,23 @@ private fun loadCampsiteNames(
     var answered = 0
 
     for (id in ids) {
-        CampsiteRepository.getById(id) { campsite ->
-            names[id] = campsite.getCampsiteName()
-            if (campsite.getOwnerId() != ownerId) {
-                others.add(id)
-            }
+        fun answer() {
             answered++
             if (answered == ids.size) {
                 onResult(ids.map { it to (names[it] ?: it) }, others)
             }
+        }
+        // A removed campsite still counts as answered, so the screen never waits forever
+        CampsiteRepository.getById(
+            id,
+            FirebaseSecurity.ownerDb,
+            onMissing = { names[id] = "Removed campsite"; answer() }
+        ) { campsite ->
+            names[id] = campsite.getCampsiteName()
+            if (campsite.getOwnerId() != ownerId) {
+                others.add(id)
+            }
+            answer()
         }
     }
 }

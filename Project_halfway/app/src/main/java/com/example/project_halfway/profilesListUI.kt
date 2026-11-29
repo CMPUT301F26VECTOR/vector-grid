@@ -17,22 +17,30 @@ import androidx.compose.ui.unit.dp
 /**
  * The admin's list of entrants, where one can be deleted.
  *
- * Outstanding issues: a failed delete still says it worked, because
- * AdminRepository.deleteUser reports success on failure.
+ * Outstanding issues: none known.
  *
  * @param toback called to return to the admin home
+ * @param listen follows the list and gives back what stops it; Firestore by default, replaced in tests
+ * @param delete deletes a profile by id and says whether it worked; Firestore by default, replaced in tests
  */
 @Composable
-fun ProfilesListUI(toback:()->Unit) {
+fun ProfilesListUI(
+    toback:()->Unit,
+    listen: ((List<EntrantProfile>) -> Unit) -> (() -> Unit) = { onList ->
+        val listener = AdminRepository.retrieveAllEntrants(onList);
+        { listener.remove() }
+    },
+    delete: (String, (Boolean) -> Unit) -> Unit = AdminRepository::deleteUser
+) {
 
     var ourEntrants by remember{ mutableStateOf<List<EntrantProfile>>(emptyList()) }
     val context = LocalContext.current
     DisposableEffect(Unit) {
-        val mylistener= AdminRepository.retrieveAllEntrants { entrants->
+        val stopListening = listen { entrants->
             ourEntrants = entrants // we here receive the full lsit of entrants
         }
         onDispose{
-            mylistener.remove()
+            stopListening()
         }
     }
     AdminScreen(title = "Entrant Profiles", toback = toback) {
@@ -40,9 +48,9 @@ fun ProfilesListUI(toback:()->Unit) {
            items(ourEntrants){entrant->
                EntrantCardui(currentrant = entrant,
                    onDelete={
-                       AdminRepository.deleteUser(
-                           uid = entrant.uid,
-                           onDone = {Success->
+                       delete(
+                           entrant.uid,
+                           {Success->
                                if(Success){
                                    Toast.makeText(
                                        context,
@@ -50,7 +58,9 @@ fun ProfilesListUI(toback:()->Unit) {
                                        Toast.LENGTH_LONG
                                    ).show()
                                }
-
+                               else {
+                                   Toast.makeText(context, "Could not delete the entrant, please try again.", Toast.LENGTH_LONG).show()
+                               }
                            }
                        )
                    })

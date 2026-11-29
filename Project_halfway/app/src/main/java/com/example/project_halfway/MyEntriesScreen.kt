@@ -1,24 +1,21 @@
 package com.example.project_halfway
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -52,8 +49,9 @@ private val EntriesGreen = Color(0xFF566C11)
  * lets a winner reserve dates inside the booking period (US 02.05.01,
  * US 02.04.04).
  *
- * Outstanding issues: the Reservations tab (US 01.06.01, 01.06.02, 01.07.01)
- * is not done yet, it just shows a message for now.
+ * The Reservations tab (ActiveReservationsTab) shows the active reservations.
+ *
+ * Outstanding issues: past reservations aren't shown yet (US 01.06.02).
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *
@@ -67,31 +65,17 @@ fun MyEntriesScreen(onBackClick: () -> Unit) {
     var selectedTab by remember { mutableStateOf(1) }
     val tabs = listOf("Reservations", "Waitlisted", "Lottery")
 
+    LightStatusBarIcons()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(EntriesGreen)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
-     
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = 16.dp)
-                .clickable { onBackClick() }
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.White,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.padding(start = 12.dp))
-            Text(
-                text = "My Reservations & Entries",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+        Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+            GreenScreenHeader(title = "My Reservations & Entries", onBackClick = onBackClick)
         }
 
         TabRow(selectedTabIndex = selectedTab) {
@@ -282,13 +266,19 @@ object WaitlistHelper {
     }
 
     /**
-     * Text for a winner's reservation, e.g. "Reserved: 2026-11-10 to 2026-11-12".
+     * Text for a winner's reservation, e.g. "Reserved: 2026-11-10 to 2026-11-12",
+     * or that it was cancelled or rejected.
      *
      * @param reservation the reservation
      * @return the text for the result card
      */
     fun reservedText(reservation: Reservation): String {
-        return "Reserved: ${reservation.startDate} to ${reservation.endDate}"
+        val label = when (reservation.status) {
+            Reservation.STATUS_CANCELLED -> "Cancelled"
+            Reservation.STATUS_REJECTED -> "Rejected by the owner"
+            else -> "Reserved"
+        }
+        return "$label: ${reservation.startDate} to ${reservation.endDate}"
     }
 
     /**
