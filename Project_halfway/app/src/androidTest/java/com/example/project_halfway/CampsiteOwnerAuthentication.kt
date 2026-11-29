@@ -15,6 +15,12 @@ import org.junit.runner.RunWith
 import java.util.UUID
 
 
+/**
+ * Intent tests for the owner signing in and signing up (US 02.01.01).
+ *
+ * Outstanding issues: they use the live Firebase project. testingCreateAccount
+ * makes a new account every time it runs.
+ */
 @RunWith(AndroidJUnit4::class)
 class CampsiteOwnerLogin{
     @get:Rule

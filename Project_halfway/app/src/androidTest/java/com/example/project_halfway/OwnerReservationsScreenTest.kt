@@ -129,6 +129,7 @@ class OwnerReservationsScreenTest {
         }
 
         composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_confirm").performClick()
         composeRule.onNodeWithTag("reservation_card_r1").assertDoesNotExist()
         composeRule.onNodeWithTag("reservations_tab_cancelled").performClick()
         composeRule.onNodeWithText("Rejected by owner").assertIsDisplayed()
@@ -146,7 +147,25 @@ class OwnerReservationsScreenTest {
         }
 
         composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_confirm").performClick()
         composeRule.onNodeWithTag("reservations_message").assertIsDisplayed()
         composeRule.onNodeWithTag("reservation_card_r1").assertIsDisplayed()
+    }
+
+    @Test
+    fun keepingAReservationRejectsNothing() {
+        var rejected = false
+        composeRule.setContent {
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(listOf(row("r1", "Alex Smith", "2099-07-20", "2099-07-22"))) },
+                reject = { _, _, _, _ -> rejected = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_cancel").performClick()
+        composeRule.onNodeWithTag("reservation_card_r1").assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(!rejected) }
     }
 }

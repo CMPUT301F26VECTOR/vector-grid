@@ -15,13 +15,32 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Displays the entrant's active reservations (US 01.05.01).
+ * Displays the entrant's active reservations (US 01.06.01) and lets them cancel
+ * one (US 01.07.01).
  *
+ * Outstanding issues: a card doesn't show the campsite's location and can't be
+ * opened for more details (US 01.06.01), and past stays aren't listed (US 01.06.02).
+ *
+ * @param entrantId the signed in entrant's id, or "" if nobody is signed in
+ * @param loadReservations loads the entrant's reservations; Firestore by default, replaced in tests
+ * @param loadCampsite loads one campsite; Firestore by default, replaced in tests
+ * @param cancel cancels a reservation (its id and the entrant's) and says whether it
+ * worked; Firestore by default, replaced in tests
  */
 
 @Composable
-fun ActiveReservationsTab() {
-    val entrantId = FirebaseSecurity.auth.currentUser?.uid ?: ""
+fun ActiveReservationsTab(
+    entrantId: String = FirebaseSecurity.auth.currentUser?.uid ?: "",
+    loadReservations: (String, (List<Reservation>) -> Unit) -> Unit = { id, onResult ->
+        ReservationRepository.getForEntrant(id, onResult)
+    },
+    loadCampsite: (String, (CampsiteModel) -> Unit) -> Unit = { id, onResult ->
+        CampsiteRepository.getById(id, onResult = onResult)
+    },
+    cancel: (String, String, (Boolean) -> Unit) -> Unit = { id, entrant, onDone ->
+        ReservationRepository.cancelReservation(id, entrant, onDone)
+    }
+) {
 
     val reservations = remember { mutableStateListOf<Reservation>() }
     val campsiteNames = remember { mutableStateMapOf<String, String>() }
@@ -39,14 +58,14 @@ fun ActiveReservationsTab() {
         if (entrantId.isBlank()) {
             loading = false
         } else {
-            ReservationRepository.getForEntrant(entrantId) { found ->
+            loadReservations(entrantId) { found ->
                 reservations.clear()
                 reservations.addAll(
                     found.filter { it.isActive(today) }
                 )
 
                 for (reservation in reservations) {
-                    CampsiteRepository.getById(
+                    loadCampsite(
                         reservation.campsiteId
                     ) { campsite ->
                         campsiteNames[reservation.campsiteId] =
@@ -123,9 +142,9 @@ fun ActiveReservationsTab() {
                     cancelling = true
                     message = null
 
-                    ReservationRepository.cancelReservation(
-                        reservationId = reservation.id,
-                        entrantId = entrantId
+                    cancel(
+                        reservation.id,
+                        entrantId
                     ) { success ->
                         cancelling = false
 
@@ -149,6 +168,14 @@ fun ActiveReservationsTab() {
 }
 
 
+/**
+ * One active reservation: the campsite, dates, guests, cost and a Cancel button
+ * (US 01.06.01, 01.07.01).
+ *
+ * @param reservation the reservation to show
+ * @param campsiteName the campsite's name
+ * @param onCancel called when Cancel reservation is pressed
+ */
 @Composable
 fun ActiveReservationCard(
     reservation: Reservation,

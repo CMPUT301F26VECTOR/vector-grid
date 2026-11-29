@@ -10,11 +10,10 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-// Tests for the owner's lottery settings:
-// US 02.04.03 registration period, US 02.04.04 booking period,
-// US 02.04.05 number of winners, US 02.04.07 waiting list limit.
-// Only uses the Lottery class, so it runs on the computer.
-
+/**
+ * Unit tests for the checks on a lottery's settings (US 02.04.03, 02.04.04,
+ * 02.04.05, 02.04.07).
+ */
 class LotterySettingsTest {
 
     private val oneDay = 24 * 60 * 60 * 1000L

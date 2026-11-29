@@ -1,5 +1,6 @@
 package com.example.project_halfway
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,12 @@ import java.util.Locale
 /**
  * US 01.04.02 - Allows a lottery winner to view
  * all campsites and select one to check availability.
+ *
+ * Outstanding issues: none known.
+ *
+ * @param campsiteIds the lottery's campsites
+ * @param onSelect called with the chosen campsite's id
+ * @param onDismiss called when Back is pressed
  */
 @Composable
 fun CampsiteSelectionDialog(
@@ -25,12 +32,14 @@ fun CampsiteSelectionDialog(
     val campsites = remember {
         mutableStateMapOf<String, CampsiteModel>()
     }
+    // campsites that were removed or couldn't be loaded
+    val missing = remember { mutableStateListOf<String>() }
 
     LaunchedEffect(campsiteIds) {
         campsites.clear()
 
         for (id in campsiteIds) {
-            CampsiteRepository.getById(id) { campsite ->
+            CampsiteRepository.getById(id, onMissing = { missing.add(id) }) { campsite ->
                 campsites[id] = campsite
             }
         }
@@ -54,7 +63,9 @@ fun CampsiteSelectionDialog(
                 for (id in campsiteIds) {
                     val campsite = campsites[id]
 
-                    if (campsite == null) {
+                    if (campsite == null && id in missing) {
+                        Text("This campsite is no longer available.")
+                    } else if (campsite == null) {
                         Text("Loading campsite...")
                     } else {
                         CampsiteOfferCard(

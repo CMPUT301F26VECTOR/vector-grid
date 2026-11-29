@@ -105,19 +105,34 @@ internal fun AdminCard(modifier: Modifier = Modifier, content: @Composable Colum
     }
 }
 
-/** The title on an [AdminCard]. */
+/**
+ * The title on an [AdminCard].
+ *
+ * @param text the title
+ * @param modifier modifier for the text
+ */
 @Composable
 internal fun AdminCardTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1C1B1F), modifier = modifier)
 }
 
-/** A grey detail line on an [AdminCard]. */
+/**
+ * A grey detail line on an [AdminCard].
+ *
+ * @param text the line
+ */
 @Composable
 internal fun AdminCardLine(text: String) {
     Text(text, fontSize = 14.sp, color = Color(0xFF5F6368))
 }
 
-/** The red bin button on an [AdminCard]. */
+/**
+ * The red bin button on an [AdminCard].
+ *
+ * @param description what it deletes, for screen readers
+ * @param onClick called when it is pressed
+ * @param modifier modifier for the button
+ */
 @Composable
 internal fun AdminDeleteButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {

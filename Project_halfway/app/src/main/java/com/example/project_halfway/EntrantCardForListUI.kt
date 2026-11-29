@@ -20,6 +20,7 @@ fun EntrantCardui (currentrant: EntrantProfile, onDelete: () -> Unit) {
 
     AdminCard {
         AdminCardTitle("Entrant Name: ${currentrant.Name.ifBlank {"Not Updated"}}")
+        AdminCardLine("Role: Entrant")
         AdminCardLine("Entrant Email: ${currentrant.EmailAddress.ifBlank {"Not Updated"}}")
         AdminCardLine("Phone Number: ${currentrant.PhoneNumber.ifBlank { "Not Updated" }}")
         AdminDeleteButton("Delete Button", onClick = { openDialog = true })

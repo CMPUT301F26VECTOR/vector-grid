@@ -1,124 +1,131 @@
 package com.example.project_halfway
 
-import android.content.Context
-import android.util.Log
-import com.google.auth.oauth2.GoogleCredentials
 import com.google.firebase.firestore.FieldValue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.IOException
 
 /**
- * Uses Firebase key to notify all entrants on a waitlist, represented in Firebase as users
- * subscribed to the WAITLIST_CAMPSITE_lotteryId topic, where lotteryId is the Document ID
- * of the lottery in question. Creates a JSON file with notification content and uses OkHttp3
- * to send it to Firebase via HTTP request.
+ * Sends an owner's notification to everyone on a lottery's waitlist (US 02.10.01).
  *
- * Created with the assistance of Google, Gemini:
- * Prompt: "How do I send a topic notification with FCM API V1 in Kotlin?"
+ * Each entrant gets a notification saved in "notifications", which their phone pops
+ * up while the app is open (NotificationWatcher) and lists on their Notifications
+ * screen. An entrant who turned notifications off is skipped (US 01.10.01). One copy
+ * is saved in "notification_logs" with who sent it and when. It is all written in
+ * one batch, so it is either all sent or not at all, and no key file is needed.
  *
- * @param context
- * @param lotteryId
- * @param title
- * @param message
+ * Outstanding issues: a phone with the app closed shows it the next time the app is
+ * opened. A waitlist of more than 499 entrants is too big for one batch.
+ *
+ * @param lottery the lottery
+ * @param title the notification's title
+ * @param message the notification's text
+ * @param onDone gets how many entrants it was sent to, or null if it failed
  */
-fun notifyWaitlist(context: Context, lotteryId: String, title: String, message: String) {
-    CoroutineScope(Dispatchers.IO).launch {
-        try {
-            // Open Service Account file
-            val asset = context.assets.open("serviceAccountKey.json")
+fun notifyWaitlist(lottery: Lottery, title: String, message: String, onDone: (Int?) -> Unit) {
+    val db = FirebaseSecurity.ownerDb
+    val senderId = FirebaseSecurity.ownerAuth.currentUser?.uid ?: ""
+    if (senderId.isBlank()) {
+        onDone(null)
+        return
+    }
 
-            // Read encrypted keys from service account file
-            val credentials = GoogleCredentials.fromStream(asset).createScoped(
-                listOf("https://www.googleapis.com/auth/firebase.messaging")            )
-
-            // Get access token
-            credentials.refreshIfExpired()
-            val accessToken = credentials.accessToken.tokenValue
-
-
-            val client = OkHttpClient()
-            val url = "https://fcm.googleapis.com/v1/projects/cmput301-vector/messages:send"
-
-            // JSON block containing topic, title, and message
-            val jsonPayload = """
-        {
-            "message": {
-                "topic": "WAITLIST_CAMPSITE_$lotteryId",
-                "notification": {
-                    "title": "$title",
-                    "body": "$message"
+    // The waitlist as it is now, not as it was when the screen opened
+    db.collection("lotteries").document(lottery.id).get()
+        .addOnSuccessListener { document ->
+            val data = document.data
+            if (data == null) {
+                onDone(null)
+                return@addOnSuccessListener
+            }
+            val current = LotteryRepository.fromMap(document.id, data)
+            loadOptedOut(current.waitingList) { optedOut ->
+                if (optedOut == null) {
+                    onDone(null)
+                    return@loadOptedOut
                 }
+                val toSend = ownerNotifications(current, optedOut, senderId, title, message, System.currentTimeMillis())
+                val batch = db.batch()
+                for (notification in toSend) {
+                    batch.set(db.collection("notifications").document(), EntrantNotification.toMap(notification))
+                }
+                batch.set(
+                    db.collection("notification_logs").document(),
+                    mapOf(
+                        "lotteryId" to current.id,
+                        "senderId" to senderId,
+                        "title" to title.trim(),
+                        "message" to message.trim(),
+                        "timestamp" to FieldValue.serverTimestamp()
+                    )
+                )
+                batch.commit()
+                    .addOnSuccessListener { onDone(toSend.size) }
+                    .addOnFailureListener {
+                        println("Sending to the waitlist failed: ${it.message}")
+                        onDone(null)
+                    }
             }
         }
-    """.trimIndent()
-
-            val body = jsonPayload.toRequestBody(
-                ("application/json; " +
-                        "charset=utf-8").toMediaType()
-            )
-
-            val request = Request.Builder()
-                .url(url)
-                .post(body)
-                .addHeader("Authorization", "Bearer $accessToken")
-                .addHeader("Content-Type", "application/json")
-                .build()
-
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.e(
-                        "FCM_HTTP_ERROR", "Failed to dispatch notification network request",
-                        e
-                    )
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val responseBody = response.body?.string()
-                    Log.d("FCM_HTTP_SUCCESS", "Response Code: ${response.code}")
-                    Log.d("FCM_HTTP_SUCCESS", "Server Response: $responseBody")
-                    saveNotification(lotteryId, title, message)
-                }
-            })
-        } catch (e: Exception) {
-            Log.e("FCM_PROJECT", "Failed to automatically generate access token", e)
-        }
-    }
+        .addOnFailureListener { onDone(null) }
 }
 
 /**
- * Saves every sent notification to notification_logs collection on Firebase.
+ * Checks what the owner typed.
  *
- * Created with the assistance of Google, Gemini
- * Prompt: "How can I save a sent notification to a Firebase log?"
- *
- * @param context
- * @param lotteryId
- * @param title
- * @param message
+ * @param title the notification's title
+ * @param message the notification's text
+ * @return a message to show, or null if it can be sent
  */
-fun saveNotification(lotteryId: String, title: String, message: String) {
+fun ownerNotificationError(title: String, message: String): String? = when {
+    title.isBlank() -> "Please enter a title."
+    message.isBlank() -> "Please enter a message."
+    else -> null
+}
 
-    val senderId = FirebaseSecurity.auth.currentUser?.uid ?: "UNKNOWN_OWNER"
-
-    val notificationData = hashMapOf(
-        "lotteryId" to lotteryId,
-        "senderId" to senderId,
-        "title" to title,
-        "message" to message,
-        "timestamp" to FieldValue.serverTimestamp()
+/**
+ * Makes one notification for each entrant on the waitlist who hasn't opted out.
+ *
+ * @param lottery the lottery
+ * @param optedOut ids of entrants who turned notifications off
+ * @param senderId the owner's id
+ * @param title the notification's title
+ * @param message the notification's text
+ * @param now the current time in milliseconds
+ * @return the notifications to save
+ */
+fun ownerNotifications(
+    lottery: Lottery,
+    optedOut: Set<String>,
+    senderId: String,
+    title: String,
+    message: String,
+    now: Long
+): List<EntrantNotification> = lottery.waitingList.filter { it !in optedOut }.map { entrantId ->
+    EntrantNotification(
+        entrantId = entrantId,
+        campsiteId = lottery.campsiteId,
+        type = EntrantNotification.TYPE_OWNER_MESSAGE,
+        message = title.trim() + ": " + message.trim(),
+        sentAt = now,
+        senderId = senderId,
+        lotteryId = lottery.id
     )
+}
 
-    FirebaseSecurity.db.collection("notification_logs")
-        .add(notificationData)
-        .addOnSuccessListener { ref ->
-            Log.d("FIRESTORE_LOG", "Notification logged with ID: ${ref.id}")
-        }
-        .addOnFailureListener { e ->
-            Log.e("FIRESTORE_LOG", "Error saving notification history", e)
-        }
+// Which of these entrants turned notifications off; null if it couldn't be checked
+private fun loadOptedOut(entrantIds: List<String>, onResult: (Set<String>?) -> Unit) {
+    if (entrantIds.isEmpty()) {
+        onResult(emptySet())
+        return
+    }
+    val off = mutableSetOf<String>()
+    var answered = 0
+    var failed = false
+    for (id in entrantIds) {
+        FirebaseSecurity.ownerDb.collection("Users").document(id).get()
+            .addOnCompleteListener { task ->
+                if (!task.isSuccessful) failed = true
+                else if (task.result.getBoolean("NotificationsOff") == true) off.add(id)
+                answered++
+                if (answered == entrantIds.size) onResult(if (failed) null else off)
+            }
+    }
 }

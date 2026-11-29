@@ -55,6 +55,24 @@ class ProfileEditFormTest {
     }
 
     @Test
+    fun emailWithTwoAts_showsError_andDoesNotSave() {
+        var saved = false
+
+        composeRule.setContent {
+            ProfileEditForm("Parneet Kaur", "parneet@ualberta.ca", "", { _, _, _ ->
+                saved = true
+            }, {})
+        }
+
+        composeRule.onNodeWithText("Email").performTextClearance()
+        composeRule.onNodeWithText("Email").performTextInput("a@@b.ca")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("Please enter a valid email").assertIsDisplayed()
+        assertFalse(saved)
+    }
+
+    @Test
     fun badEmail_showsError_andDoesNotSave() {
         var saved = false
 

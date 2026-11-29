@@ -28,25 +28,51 @@ import coil3.compose.AsyncImage
  * The admin's list of every uploaded campsite and profile image, where one can
  * be deleted.
  *
- * Outstanding issues: deleting doesn't ask first, an image doesn't say what it
- * belongs to, and a loading error isn't shown.
+ * Outstanding issues: none known.
  *
  * @param toback called to return to the admin home
+ * @param load loads every image, or gives an error; Firestore by default, replaced in tests
+ * @param delete deletes one image; Storage and Firestore by default, replaced in tests
  */
 @Composable
-fun ImagesListUI (toback: ()->Unit) {
+fun ImagesListUI (
+    toback: ()->Unit,
+    load: ((List<ImageAdmin>) -> Unit, (String) -> Unit) -> Unit = AdminRepository::gettingAllImages,
+    delete: (ImageAdmin, () -> Unit, (String) -> Unit) -> Unit = AdminRepository::ImageDelete
+) {
     var Images by remember { mutableStateOf<List<ImageAdmin>>(emptyList()) }
     var loading by remember {mutableStateOf(true)}
     var message by remember { mutableStateOf("") }
     val context = LocalContext.current
+    // The image whose delete button was pressed, while the admin is asked (US 03.03.01)
+    var confirming by remember { mutableStateOf<ImageAdmin?>(null) }
+    val chosen = confirming
+    if (chosen != null) {
+        AdminDeleteDialog(
+            title = "Delete Image",
+            question = "Are you sure you want to delete this image? ${chosen.label}",
+            onConfirm = {
+                confirming = null
+                delete(
+                    chosen,
+                    {
+                        Images = Images.filter { it != chosen }
+                        Toast.makeText(context, "Image deleted Successfully", Toast.LENGTH_LONG).show()
+                    },
+                    { error -> Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
+                )
+            },
+            onDismiss = { confirming = null }
+        )
+    }
 
     LaunchedEffect(Unit) {
-        AdminRepository.gettingAllImages(
-            onResult = {result->
+        load(
+            {result->
                 Images = result
                 loading = false
             },
-            onError = {Error->
+            {Error->
                 message =Error
                 loading = false
             }
@@ -55,6 +81,7 @@ fun ImagesListUI (toback: ()->Unit) {
 
     AdminScreen(title = "Uploaded Images", toback = toback) {
         if (loading){ AdminMessage("Loading....") }
+        if (message.isNotBlank()) { AdminMessage(message) }
         if (!loading && Images.isEmpty()&& message.isBlank()){
             AdminMessage("No Uploaded images found")
         }
@@ -62,6 +89,7 @@ fun ImagesListUI (toback: ()->Unit) {
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(Images){image->
                 AdminCard {
+                if (image.label.isNotBlank()) AdminCardTitle(image.label)
                 Row(modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -74,28 +102,7 @@ fun ImagesListUI (toback: ()->Unit) {
                     )
                     AdminDeleteButton(
                         description = "Delete Image",
-                        onClick = {
-                            AdminRepository.ImageDelete(
-                                image = image,
-                                onSuccess = {
-                                    Images = Images.filter{
-                                        it !=image
-                                    }
-                                  Toast.makeText(
-                                      context,
-                                      "Image deleted Successfully",
-                                      Toast.LENGTH_LONG
-                                  ).show()
-                                },
-                                onError = {error->
-                                   Toast.makeText(
-                                       context,
-                                       error,
-                                       Toast.LENGTH_LONG
-                                   ).show()
-                                }
-                            )
-                        }
+                        onClick = { confirming = image }
                     )
 
                 }

@@ -23,9 +23,7 @@ import com.google.firebase.messaging.FirebaseMessaging
  * create anonymous account and ensure profile functions with the code I have
  * already written for them"
  *
- * Outstanding issues: if the signed-in account's profile exists but its role
- * is not "entrant", neither onSuccess nor onFailure is called, so the screen
- * keeps showing "Loading...".
+ * Outstanding issues: none known.
  */
 object EntrantAuthManager {
 
@@ -109,6 +107,8 @@ object EntrantAuthManager {
                 if (snapshot.exists()) {
                     if (snapshot.getString("role") == "entrant") {
                         onSuccess(user)
+                    } else {
+                        onFailure("This account is not an entrant.")
                     }
                 } else {
                     // Extract FCM token

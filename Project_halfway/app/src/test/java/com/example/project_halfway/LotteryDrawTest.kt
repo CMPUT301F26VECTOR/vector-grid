@@ -6,9 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-// Tests for drawing lottery winners (US 02.05.01).
-// Random(seed) makes the "random" picks the same every run, so tests are repeatable.
-
+/**
+ * Unit tests for the lottery draw (US 02.05.01): random winners, everyone winning
+ * when few joined, drawing only once, and an admin drawing now.
+ * Random(seed) makes the same picks every run.
+ */
 class LotteryDrawTest {
 
     private val oneDay = 24 * 60 * 60 * 1000L
@@ -229,5 +231,16 @@ class LotteryDrawTest {
 
         LotteryRepository.drawDueForOwner("owner_7", { _, onResult -> onResult(emptyList()) }, { _, _ -> }, { drawn.add(it) })
         assertTrue(drawn.isEmpty())
+    }
+
+    @Test
+    fun canForceDraw_onlyFromOpening_withEntrants_andOnce() {
+        fun lottery(waiting: List<String>) = Lottery("lot1", "camp1", 1_000L, 2_000L, waiting, numberOfWinners = 1)
+
+        assertFalse(lottery(listOf("amy")).canForceDraw(999L))
+        assertTrue(lottery(listOf("amy")).canForceDraw(1_000L))
+        assertTrue(lottery(listOf("amy")).canForceDraw(9_000L))
+        assertFalse(lottery(emptyList()).canForceDraw(1_500L))
+        assertFalse(lottery(listOf("amy")).apply { forceDraw(1_500L) }.canForceDraw(1_600L))
     }
 }

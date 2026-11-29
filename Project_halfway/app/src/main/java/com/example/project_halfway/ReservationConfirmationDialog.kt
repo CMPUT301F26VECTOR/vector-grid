@@ -10,7 +10,11 @@ import java.util.Locale
 /**
  * Displays successful reservation details (US 01.05.01).
  *
+ * Outstanding issues: none known.
  *
+ * @param reservation the saved reservation
+ * @param campsiteName the reserved campsite's name
+ * @param onDismiss called when OK is pressed
  */
 @Composable
 fun ReservationConfirmationDialog(

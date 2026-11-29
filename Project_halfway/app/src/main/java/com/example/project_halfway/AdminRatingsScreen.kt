@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
  * remove one rating (US 03.09.01). Loads from [AdminRatingRepository]; the
  * drawing is in [AdminRatingsList].
  *
+ * Outstanding issues: removing a rating doesn't ask first.
+ *
  * @param toback called when the admin taps the back arrow or Go Back
  */
 @Composable
@@ -55,7 +57,13 @@ fun AdminRatingsScreen(toback: () -> Unit = {}) {
     }
 }
 
-/** Only draws the campsites that have ratings, so tests can use fake data. */
+/**
+ * Only draws the campsites that have ratings, so tests can use fake data.
+ *
+ * @param campsites every campsite; ones with no ratings are left out
+ * @param message shown above the list, or "" for none
+ * @param onRemove called with the campsite and which of its ratings to remove
+ */
 @Composable
 fun AdminRatingsList(
     campsites: List<CampsiteModel>,

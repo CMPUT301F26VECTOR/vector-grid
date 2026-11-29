@@ -1,5 +1,11 @@
 package com.example.project_halfway
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,12 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,7 +108,7 @@ fun OwnerScreens(
         )
 
         "mine" -> {
-            WithBackArrow(onBack = { screen = ownerBackTarget(screen) }) {
+            WithBackArrow(title = "My Campsites", onBack = { screen = ownerBackTarget(screen) }) {
                 RegisteredCampsitesScreen(
                     ownerId = ownerId,
                     onCampsiteClick = { campsite ->
@@ -217,7 +219,7 @@ fun OwnerScreens(
                             ) { worked ->
                                 if (worked) {
                                     // Reload, so the map on the card shows the new pin
-                                    CampsiteRepository.getById(chosen.getId()) { updated ->
+                                    CampsiteRepository.getById(chosen.getId(), FirebaseSecurity.ownerDb) { updated ->
                                         selectedCampsite = updated
                                         locationMessage = "Location saved"
                                     }
@@ -248,7 +250,7 @@ fun OwnerScreens(
 
         "waitlist" -> {
             if (chosen != null) {
-                WithBackArrow(onBack = { screen = ownerBackTarget(screen) }) {
+                WithBackArrow(title = "Waitlist and Winners", onBack = { screen = ownerBackTarget(screen) }) {
                     LotteryEntrantsScreen(campsiteId = chosen.getId())
                 }
             }
@@ -256,7 +258,7 @@ fun OwnerScreens(
 
         "createLottery" -> {
             if (chosen != null) {
-                WithBackArrow(onBack = { screen = ownerBackTarget(screen) }) {
+                WithBackArrow(title = "Create Lottery", onBack = { screen = ownerBackTarget(screen) }) {
                     CreateLotteryScreen(
                         campsiteId = chosen.getId(),
                         campsiteName = chosen.getCampsiteName(),
@@ -268,7 +270,7 @@ fun OwnerScreens(
 
         "lotteryCampsites" -> {
             if (chosen != null) {
-                WithBackArrow(onBack = { screen = ownerBackTarget(screen) }) {
+                WithBackArrow(title = "Lottery Campsites", onBack = { screen = ownerBackTarget(screen) }) {
                     LotteryCampsitesScreen(campsiteId = chosen.getId(), ownerId = ownerId)
                 }
             }
@@ -290,7 +292,7 @@ fun OwnerScreens(
         // US 02.04.06
         "editLottery" -> {
             if (chosen != null) {
-                WithBackArrow(onBack = { screen = ownerBackTarget(screen) }) {
+                WithBackArrow(title = "Edit Lottery", onBack = { screen = ownerBackTarget(screen) }) {
                     EditLotteryScreen(campsiteId = chosen.getId(), ownerId = ownerId)
                 }
             }
@@ -335,25 +337,28 @@ fun ownerBackTarget(screen: String): String {
 }
 
 /**
- * Puts a back arrow above a screen that has none of its own, and gives the
- * screen the rest of the space.
+ * Puts the green header with a back arrow above a screen that has none of its
+ * own, and gives the screen the rest of the space.
+ *
+ * @param title the title next to the arrow
+ * @param onBack called when the arrow is pressed
+ * @param content the screen
  */
 @Composable
-private fun WithBackArrow(onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun WithBackArrow(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    LightStatusBarIcons()
     Column(modifier = Modifier.fillMaxSize()) {
-        IconButton(
-            onClick = onBack,
+        Box(
             modifier = Modifier
-                .padding(top = 24.dp, start = 8.dp)
-                .testTag("owner_back_button")
+                .fillMaxWidth()
+                .background(AppGreen)
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp)
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = Color(0xff566C11)
-            )
+            GreenScreenHeader(title = title, onBackClick = onBack, backButtonTag = "owner_back_button")
         }
-        Box(modifier = Modifier.weight(1f)) {
+        // The header already left room for the status bar
+        Box(modifier = Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) {
             content()
         }
     }

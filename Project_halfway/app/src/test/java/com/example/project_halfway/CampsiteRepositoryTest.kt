@@ -4,9 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-// Tests that a campsite survives being turned into Firestore data and back.
-// These tests don't use the real database, so they run on the computer.
-
+/**
+ * Unit tests for turning a campsite into Firestore fields and back
+ * (US 02.01.01, 02.01.03). No Firestore is used.
+ */
 class CampsiteRepositoryTest {
 
     // A realistic campsite, like the one on our summary card mockup.

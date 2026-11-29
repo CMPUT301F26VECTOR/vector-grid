@@ -467,6 +467,14 @@ private fun DetailLine(label: String, value: String) {
 //"provide me the syntax, dependencies needed for image picker and how to upload, remove
 // and update the profile picture"
 // this part of the code has been implemented with OpenAI ChatGPT 2026-11-11,
+/**
+ * The entrant's profile picture, with buttons to add, change or remove it
+ * (US 01.08.02). Pictures are kept in Storage and the link is saved in "Users".
+ *
+ * Outstanding issues: none known.
+ *
+ * @param uid the signed in entrant's id
+ */
 @Composable
 fun profileImageEntrant(uid:String) {
     //we get the database object
@@ -530,6 +538,10 @@ fun profileImageEntrant(uid:String) {
                             "Profile Image saved successfully!",
                             Toast.LENGTH_LONG
                         ).show()
+                    }.addOnFailureListener {
+                        ImageReference.delete()
+                        Loading = false
+                        Toast.makeText(context, "Image not saved!", Toast.LENGTH_LONG).show()
                     }
 
                 }.addOnFailureListener { ImageReference.delete()
@@ -540,6 +552,9 @@ fun profileImageEntrant(uid:String) {
                     Toast.LENGTH_LONG
                 ).show()
                 }
+            }.addOnFailureListener {
+                Loading = false
+                Toast.makeText(context, "Image not uploaded!", Toast.LENGTH_LONG).show()
             }
 
         }
@@ -596,6 +611,10 @@ fun profileImageEntrant(uid:String) {
                             Toast.LENGTH_LONG
                         ).show()
                         }
+                        .addOnFailureListener {
+                            Loading = false
+                            Toast.makeText(context, "Image not removed!", Toast.LENGTH_LONG).show()
+                        }
                 }
             ){
                 Text(text ="Remove Pic")
@@ -605,6 +624,11 @@ fun profileImageEntrant(uid:String) {
     }
 
 }
+/**
+ * A profile picture loaded from its link.
+ *
+ * @param URL the picture's download link
+ */
 @Composable
 fun ProfileImage(URL:String){
     AsyncImage(
@@ -617,6 +641,7 @@ fun ProfileImage(URL:String){
                 )
 }
 
+/** The icon shown when an entrant has no profile picture. */
 @Composable
 fun defaultIcon(){
     Icon(

@@ -29,7 +29,12 @@ object OwnerMessageRepository {
             }
     }
 
-    /** Turns a message into name -> value pairs. The id is the document's name, so it is left out. */
+    /**
+     * Turns a message into name -> value pairs. The id is the document's name, so it is left out.
+     *
+     * @param m the message
+     * @return the message's fields as a map
+     */
     fun toMap(m: OwnerMessage): Map<String, Any> {
         return mapOf(
             "reservationId" to m.reservationId,
@@ -40,7 +45,13 @@ object OwnerMessageRepository {
         )
     }
 
-    /** Builds a message back from a Firestore document's data. Missing values become blanks or zero. */
+    /**
+     * Builds a message back from a Firestore document's data. Missing values become blanks or zero.
+     *
+     * @param id the Firestore document's name
+     * @param m the document's data
+     * @return the message
+     */
     fun fromMap(id: String, m: Map<String, Any>): OwnerMessage {
         return OwnerMessage(
             id = id,

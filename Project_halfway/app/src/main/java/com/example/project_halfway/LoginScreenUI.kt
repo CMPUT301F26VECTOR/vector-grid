@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.sp
 /**
  * The campsite owner login screen: the CamperMax logo, then a white panel with
  * email and password, SIGN IN and Create Account, on the app's green (the same
- * look as Browse Campsites). Signs in through FirebaseSecurity.ownerAuth.
+ * look as Browse Campsites). Signs in through OwnerAccess.
  *
  * **AI assistance (Varun Talwar):**
  * - The title text style was made with OpenAI ChatGPT on 2026-10-21.
@@ -60,13 +60,15 @@ import androidx.compose.ui.unit.sp
  *
  * @param onLoginSuccess called after the owner signs in successfully
  * @param onBackClick called when the back arrow (or the phone's back button)
+ * @param signIn signs in and gives null or a message; OwnerAccess.signIn by default, replaced in tests
  * is pressed, to return to the welcome screen
  */
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun LoginScreenUI (
     onLoginSuccess: () -> Unit = {},
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    signIn: (String, String, (String?) -> Unit) -> Unit = OwnerAccess::signIn
 ) {
     var Email by remember{ mutableStateOf("") }
     var Password by remember {mutableStateOf("")}
@@ -157,16 +159,16 @@ fun LoginScreenUI (
                     .height(48.dp),
                 onClick = {
                     // AI-assisted: see the AI assistance note in this function's KDoc
-                    FirebaseSecurity.ownerAuth.signInWithEmailAndPassword(Email.trim(),Password)
-                        .addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
-                                loginMessage = "Login successful!"
-                                onLoginSuccess()
-                            } else {
-                                loginMessage = task.exception?.localizedMessage
-                                    ?: "Login failed"
-                            }
+                    val problem = OwnerAccess.loginError(Email, Password)
+                    if (problem != null) {
+                        loginMessage = problem
+                    } else {
+                        loginMessage = "Signing in..."
+                        signIn(Email, Password) { refused ->
+                            loginMessage = refused ?: "Login successful!"
+                            if (refused == null) onLoginSuccess()
                         }
+                    }
                 },
                 colors = greenButtonColors()
             ) {

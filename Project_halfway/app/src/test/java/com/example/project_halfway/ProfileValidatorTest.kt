@@ -7,8 +7,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Tests for checking the profile info before saving (US 01.07.03)
-
+/**
+ * Unit tests for checking the profile info before saving (US 01.07.03).
+ */
 class ProfileValidatorTest {
 
     @Test
@@ -59,5 +60,35 @@ class ProfileValidatorTest {
         assertNotNull(ProfileValidator.checkInfo("", "", ""))
         assertNotNull(ProfileValidator.checkInfo("A", "a@b", ""))
         assertNotNull(ProfileValidator.checkInfo("A", "a@b.com", "1"))
+    }
+
+    @Test
+    fun isValidEmail_needsExactlyOneAt() {
+        assertFalse(ProfileValidator.isValidEmail("a@@b.ca"))
+        assertFalse(ProfileValidator.isValidEmail("a@b@c.ca"))
+        assertFalse(ProfileValidator.isValidEmail("a.ca"))
+        assertFalse(ProfileValidator.isValidEmail("@"))
+        assertTrue(ProfileValidator.isValidEmail("a@b.ca"))
+    }
+
+    @Test
+    fun isValidEmail_domainPartsCantBeEmpty() {
+        assertFalse(ProfileValidator.isValidEmail("a@.ca"))
+        assertFalse(ProfileValidator.isValidEmail("a@b..ca"))
+        assertFalse(ProfileValidator.isValidEmail("a@b.ca."))
+        assertTrue(ProfileValidator.isValidEmail("amy.lee+camp@mail.ualberta.ca"))
+    }
+
+    @Test
+    fun isValidEmail_anySpaceIsRefused() {
+        assertFalse(ProfileValidator.isValidEmail("a@b .ca"))
+        assertFalse(ProfileValidator.isValidEmail("a\t@b.ca"))
+        assertFalse(ProfileValidator.isValidEmail(""))
+    }
+
+    @Test
+    fun checkInfo_refusesTwoAts_butIgnoresSpacesAroundAGoodEmail() {
+        assertEquals("Please enter a valid email", ProfileValidator.checkInfo("Amy", "a@@b.ca", ""))
+        assertNull(ProfileValidator.checkInfo("Amy", "  a@b.ca ", ""))
     }
 }

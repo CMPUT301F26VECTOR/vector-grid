@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
  * Supports campsite selection, date availability, offer decline,
  * booking review and reservation confirmation.
  *
+ * Outstanding issues: a winner who cancels can't reserve again for the same win.
  */
 @Composable
 fun LotteryResultsTab() {
@@ -92,7 +93,8 @@ fun LotteryResultsTab() {
                 }
             }
             ReservationRepository.getForEntrant(entrantId) { list ->
-                for (reservation in list) {
+                // An active reservation wins over one that was called off
+                for (reservation in list.sortedBy { !it.isCancelled() }) {
                     reservations[reservation.lotteryId] = reservation
                     CampsiteRepository.getById(reservation.campsiteId) { campsite ->
                         campsiteNames[reservation.campsiteId] =
@@ -484,7 +486,10 @@ private fun BookingPeriodPicker(
     val rulesText = campsite?.getRules() ?: DEFAULT_CAMPSITE_RULES
 
 
-    val bookable = remember(lottery, bookedReservations, availabilityLoading, availabilityError) {
+    val today = java.time.LocalDate.now().toString()
+    val offered = campsite?.getAvailableDateRanges()
+
+    val bookable = remember(lottery, bookedReservations, availabilityLoading, availabilityError, offered) {
         object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 if (availabilityLoading || availabilityError) return false
@@ -492,6 +497,10 @@ private fun BookingPeriodPicker(
                 if (!lottery.isBookableDay(utcTimeMillis)) return false
 
                 val selectedDate = CampsiteForm.millisToDate(utcTimeMillis)
+
+                // not before today, and only on days the owner offers
+                if (selectedDate < today || offered == null) return false
+                if (!isOfferedByOwner(selectedDate, selectedDate, offered)) return false
 
                 return isDateRangeAvailable(
                     selectedDate,
@@ -524,7 +533,10 @@ private fun BookingPeriodPicker(
                 CampsiteForm.millisToDate(start),
                 CampsiteForm.millisToDate(end),
                 bookedReservations
-        )
+        ) &&
+            CampsiteForm.millisToDate(start) >= today &&
+            offered != null &&
+            isOfferedByOwner(CampsiteForm.millisToDate(start), CampsiteForm.millisToDate(end), offered)
 
     val valid = start != null &&
             end != null &&
@@ -570,7 +582,7 @@ private fun BookingPeriodPicker(
                             pendingReservation = null
                             onReserved(saved)
                         } else {
-                            error = "Could not reserve, try again."
+                            error = "Could not reserve. The dates may have just been taken, please check and try again."
                         }
                     }
                 }

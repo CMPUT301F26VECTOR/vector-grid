@@ -17,22 +17,30 @@ import androidx.compose.ui.unit.dp
 /**
  * The admin's list of campsite owners, where one can be deleted.
  *
- * Outstanding issues: a failed delete still says it worked, because
- * AdminRepository.deleteUser reports success on failure.
+ * Outstanding issues: none known.
  *
  * @param toback called to return to the admin home
+ * @param listen follows the list and gives back what stops it; Firestore by default, replaced in tests
+ * @param delete deletes a profile by id and says whether it worked; Firestore by default, replaced in tests
  */
 @Composable
-fun OwnerProfileListUI(toback:()->Unit) {
+fun OwnerProfileListUI(
+    toback:()->Unit,
+    listen: ((List<Owner>) -> Unit) -> (() -> Unit) = { onList ->
+        val listener = AdminRepository.retrieveAllOwners(onList);
+        { listener.remove() }
+    },
+    delete: (String, (Boolean) -> Unit) -> Unit = AdminRepository::deleteOwner
+) {
 
     var ourOwners by remember { mutableStateOf<List<Owner>>(emptyList()) }
     val context = LocalContext.current
     DisposableEffect(Unit) {
-        val mylistener = AdminRepository.retrieveAllOwners { owners ->
+        val stopListening = listen { owners ->
             ourOwners = owners
         }
         onDispose {
-            mylistener.remove()
+            stopListening()
         }
     }
 
@@ -42,9 +50,9 @@ fun OwnerProfileListUI(toback:()->Unit) {
             items(ourOwners) { owner ->
                 OwnerCardUIlIST(currowner = owner,
                     onDelete= {
-                        AdminRepository.deleteUser(
-                            uid = owner.uid,
-                            onDone = {Success ->
+                        delete(
+                            owner.uid,
+                            {Success ->
                                 if (Success){
                                     Toast.makeText(
                                         context,
@@ -52,6 +60,9 @@ fun OwnerProfileListUI(toback:()->Unit) {
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
+                               else {
+                                   Toast.makeText(context, "Could not delete the owner, please try again.", Toast.LENGTH_LONG).show()
+                               }
                             }
                         )
                     })
