@@ -53,6 +53,7 @@ import java.util.Locale
  * @property bookingEnd last day winners can stay, or null for no booking period
  * @property numberOfWinners text in the "Number of winners" box
  * @property waitlistCapacity text in the "Waiting list limit" box; empty means no limit
+ * @property name text in the "Lottery name" box; empty means no name (US 02.04.06)
  */
 data class LotterySettings(
     val registrationStart: Long? = null,
@@ -60,7 +61,8 @@ data class LotterySettings(
     val bookingStart: Long? = null,
     val bookingEnd: Long? = null,
     val numberOfWinners: String = "1",
-    val waitlistCapacity: String = ""
+    val waitlistCapacity: String = "",
+    val name: String = ""
 ) {
 
     /**
@@ -91,7 +93,8 @@ data class LotterySettings(
             bookingStartDate = bookingStart ?: 0L,
             bookingEndDate = bookingEnd ?: 0L,
             waitlistCapacity = if (capacityText.isEmpty()) null else capacityText.toIntOrNull() ?: 0,
-            campsiteIds = campsiteIds
+            campsiteIds = campsiteIds,
+            name = name.trim()
         )
     }
 
@@ -179,6 +182,15 @@ fun LotterySettingsForm(
     var picking by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
+
+        // US 02.04.06: the lottery's name (optional)
+        OutlinedTextField(
+            value = settings.name,
+            onValueChange = { onSettingsChange(settings.copy(name = it)) },
+            label = { Text("Lottery name (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("lottery_name_field")
+        )
 
         // US 02.04.03: registration period
         DateRangeRow(

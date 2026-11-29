@@ -1,6 +1,7 @@
 package com.example.project_halfway
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,6 +13,9 @@ import com.google.firebase.auth.FirebaseAuth
  *   entrant home screen, which can open Browse Campsites
  * - Campsite Owner: shows LoginScreenUI, then the owner's screens
  *   (OwnerScreens, starting at the owner home) after login
+ * - Admin: shows AdminLoginScreenUI, then the admin home for accounts with role
+ *   "admin". From there the admin can open the entrant and owner screens with
+ *   their own account (US 03.11.01, see AdminAccess)
  *
  * Used for US 01.09.01 and the owner login.
  *
@@ -30,6 +34,9 @@ import com.google.firebase.auth.FirebaseAuth
 fun AuthGate() {
 
 
+    // The app always starts at the welcome screen, so no admin is acting as a user yet
+    remember { AdminAccess.stopActing() }
+
     var currentUser by remember {  mutableStateOf(FirebaseSecurity.auth.currentUser)}
     var screen by remember {mutableStateOf("welcome")}
     var errorMessage by remember { mutableStateOf("")}
@@ -39,9 +46,11 @@ fun AuthGate() {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
         }
-        FirebaseSecurity.auth.addAuthStateListener(listener)
+        // Kept, because FirebaseSecurity.auth changes while an admin acts as a user
+        val auth = FirebaseSecurity.auth
+        auth.addAuthStateListener(listener)
         onDispose {
-            FirebaseSecurity.auth.removeAuthStateListener(listener)
+            auth.removeAuthStateListener(listener)
         }
     }
 
@@ -124,16 +133,76 @@ fun AuthGate() {
             onSignOut = {
                 FirebaseSecurity.ownerAuth.signOut()
                 screen = "welcome"
-            }
+            },
+            drawDueLotteries = { LotteryRepository.drawDueForOwner(it) }
         )
 
         "AdminScreen" -> AdminLoginScreenUI (
             onLoginSuccess = {
                 screen = "homeAdminScreen"
+            },
+            onBackClick = {
+                screen = "welcome"
             }
         )
 
-        "homeAdminScreen"->AdminHomeScreen()
+        "homeAdminScreen"->AdminHomeScreen(
+            onSignOut ={
+                FirebaseSecurity.adminAuth.signOut()
+                screen = "welcome"
+            },
+            onUseAsEntrant = {
+                AdminAccess.startActing()
+                screen = "adminEntrant"
+            },
+            onUseAsOwner = {
+                AdminAccess.startActing()
+                screen = "adminOwner"
+            }
+        )
+
+        // US 03.11.01: the entrant screens, with the admin's own account
+        "adminEntrant" -> {
+            var showBrowse by remember { mutableStateOf(false) }
+            BackHandler {
+                if (showBrowse) {
+                    showBrowse = false
+                } else {
+                    AdminAccess.stopActing()
+                    screen = "homeAdminScreen"
+                }
+            }
+
+            if (showBrowse) {
+                BrowseCampsitesScreenUI(onBackClick = { showBrowse = false })
+            } else {
+                EntrantHomeScreenUI(
+                    onExit = {
+                        AdminAccess.stopActing()
+                        screen = "homeAdminScreen"
+                    },
+                    onBrowseClick = { showBrowse = true },
+                    adminActing = true
+                )
+            }
+        }
+
+        // US 03.11.01: the campsite owner screens, with the admin's own account
+        "adminOwner" -> {
+            BackHandler {
+                AdminAccess.stopActing()
+                screen = "homeAdminScreen"
+            }
+            OwnerScreens(
+                ownerId = FirebaseSecurity.ownerAuth.currentUser?.uid ?: "",
+                onSignOut = {
+                    AdminAccess.stopActing()
+                    screen = "homeAdminScreen"
+                },
+                adminActing = true,
+                drawDueLotteries = { LotteryRepository.drawDueForOwner(it) }
+            )
+        }
 
     }
 

@@ -4,6 +4,12 @@ import androidx.compose.foundation.Image
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.type.PhoneNumber
 import com.google.firebase.storage.StorageException
+
+//AI Assistance: This repository has been created in collaboration with OpenAI ChatGPT
+// it was still my idea to how to separate all the design and programming implementation,
+//AI has been used for only firestore, firebase syntax  and lsiteneres
+// 2026-11-14 "Provide me a syntax for firebase and event listeners also make a roadmap how
+//  can be implemented"
 object AdminRepository {
     fun campsitedelete(
         campsiteId: String,

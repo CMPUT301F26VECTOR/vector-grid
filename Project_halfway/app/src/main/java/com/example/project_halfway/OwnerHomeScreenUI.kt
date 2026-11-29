@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
  * @param onRegisterClick called when Register a Campsite is pressed
  * @param onMyCampsitesClick called when My Campsites is pressed
  * @param onReservationsClick called when Reservations is pressed
+ * @param adminActing true when an admin uses the owner screens (US 03.11.01), so
+ * the button says it goes back to the admin home
  *
  * **AI assistance (Samarth Sathya Karthik):** the Reservations card was
  * implemented using Claude AI; Samarth tested it and checked that it works.
@@ -51,7 +53,8 @@ fun OwnerHomeScreenUI(
     onSignOut: () -> Unit,
     onRegisterClick: () -> Unit = {},
     onMyCampsitesClick: () -> Unit = {},
-    onReservationsClick: () -> Unit = {}
+    onReservationsClick: () -> Unit = {},
+    adminActing: Boolean = false
 ) {
     LightStatusBarIcons()
 
@@ -101,7 +104,7 @@ fun OwnerHomeScreenUI(
             colors = whiteButtonColors(),
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text("SIGN OUT", fontWeight = FontWeight.Bold)
+            Text(if (adminActing) "BACK TO ADMIN" else "SIGN OUT", fontWeight = FontWeight.Bold)
         }
     }
 }
