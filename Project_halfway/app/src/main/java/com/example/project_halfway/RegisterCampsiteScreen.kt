@@ -126,6 +126,9 @@ fun RegisterCampsiteScreen(
     var imageURL by remember (existing){
         mutableStateOf(existing?.getImageUrl()?:"")
     }
+    //AI Assistance: This part of code has been implemented in collaboration with OpenAI ChatGPT
+    //2026-11-11. Implementation idea was mine and AI has been used for syntax and required
+    //functions in firebase "Provide me the syntax, dependencies and make a roadmap how to implement"
     val storage = FirebaseSecurity.ownerStorage
     val context = LocalContext.current
     val imagePicker = rememberLauncherForActivityResult(contract = ActivityResultContracts.PickVisualMedia())
