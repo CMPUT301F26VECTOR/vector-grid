@@ -7,8 +7,8 @@ package com.example.project_halfway
  * One document per message, so the owner's story can show or remove a single
  * message later.
  *
- * Outstanding issues: only saving is built; loading the messages is the
- * owner's story.
+ * Outstanding issues: an owner on a phone with no entrant signed in can't use it
+ * yet, because it uses the entrant's login (US 02.12.01).
  */
 object MessageRepository {
 
@@ -29,7 +29,12 @@ object MessageRepository {
             }
     }
 
-    /** Turns a message into name -> value pairs. The id is the document's name, so it is left out. */
+    /**
+     * Turns a message into name -> value pairs. The id is the document's name, so it is left out.
+     *
+     * @param m the message
+     * @return the message's fields as a map
+     */
     fun toMap(m: Message): Map<String, Any> {
         return mapOf(
             "reservationId" to m.reservationId,
@@ -39,41 +44,39 @@ object MessageRepository {
         )
     }
 
-    /** Builds a message back from a Firestore document's data. Missing values become blanks or zero. */
+    /**
+     * Builds a message back from a Firestore document's data. Missing values become blanks or zero.
+     *
+     * @param id the Firestore document's name
+     * @param m the document's data
+     * @return the message
+     */
     fun fromMap(id: String, m: Map<String, Any>): Message {
         return Message(
             id = id,
             reservationId = m["reservationId"] as? String ?: "",
-            senderId = m["senderId"] as? String ?: "",
+            // messages sent before Nov 29, 2026 have entrantId instead
+            senderId = (m["senderId"] ?: m["entrantId"]) as? String ?: "",
             text = m["text"] as? String ?: "",
             createdAt = (m["createdAt"] as? Number)?.toLong() ?: 0L
         )
     }
 
     /**
-     * Loads all messages for a specific senderId and reservationId
-     * ordered chronologically by createdAt.
+     * Loads the messages about one reservation, oldest first. They are sorted here, so
+     * Firestore needs no extra index.
      *
-     * @param reservationId the reservation to filter by
-     * @param onResult receives the list of matching Message objects (empty if none or on error)
+     * @param reservationId the reservation
+     * @param onResult gets the messages, or null if loading failed
      */
-    fun getMessageThread(
-        reservationId: String,
-        onResult: (List<Message>) -> Unit
-    ) {
-        messages()
-            .whereEqualTo("reservationId", reservationId)
-            .orderBy("createdAt")
-            .get()
+    fun getMessageThread(reservationId: String, onResult: (List<Message>?) -> Unit) {
+        messages().whereEqualTo("reservationId", reservationId).get()
             .addOnSuccessListener { snapshot ->
-                val results = snapshot.documents.mapNotNull { doc ->
-                    doc.data?.let { fromMap(doc.id, it) }
-                }
-                onResult(results)
+                onResult(snapshot.documents.mapNotNull { doc -> doc.data?.let { fromMap(doc.id, it) } }.sortedBy { it.createdAt })
             }
-            .addOnFailureListener { e ->
-                println("Loading thread failed: ${e.message}")
-                onResult(emptyList())
+            .addOnFailureListener {
+                println("Loading thread failed: ${it.message}")
+                onResult(null)
             }
     }
 }

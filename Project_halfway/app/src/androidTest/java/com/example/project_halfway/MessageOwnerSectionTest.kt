@@ -20,7 +20,7 @@ class MessageOwnerSectionTest {
     fun notSignedIn_asksToSignIn() {
         var sent = false
         rule.setContent {
-            ComposeMessageComponent("res1", "camp1", entrantId = "", send = { _, _ -> sent = true })
+            ComposeMessageComponent("res1", isOwner = false, senderId = "", send = { _, _ -> sent = true })
         }
         rule.onNodeWithTag("message_text").performTextInput("Hello")
         rule.onNodeWithTag("message_send").performClick()
@@ -32,7 +32,7 @@ class MessageOwnerSectionTest {
     fun emptyMessage_showsErrorAndDoesNotSend() {
         var sent = false
         rule.setContent {
-            ComposeMessageComponent("res1", "camp1", entrantId = "entrant1", send = { _, _ -> sent = true })
+            ComposeMessageComponent("res1", isOwner = false, senderId = "entrant1", send = { _, _ -> sent = true })
         }
         rule.onNodeWithTag("message_send").performClick()
         rule.onNodeWithTag("message_status").assertTextEquals("Please write a message first.")
@@ -43,7 +43,7 @@ class MessageOwnerSectionTest {
     fun goodMessage_isSentWithTheRightIdsAndTheBoxClears() {
         var sentMessage: Message? = null
         rule.setContent {
-            ComposeMessageComponent("res1", "camp1", entrantId = "entrant1", send = { message, onDone ->
+            ComposeMessageComponent("res1", isOwner = false, senderId = "entrant1", send = { message, onDone ->
                 sentMessage = message
                 onDone(true)
             })
@@ -52,7 +52,6 @@ class MessageOwnerSectionTest {
         rule.onNodeWithTag("message_send").performClick()
         rule.onNodeWithTag("message_status").assertTextEquals("Message sent")
         assertEquals("res1", sentMessage?.reservationId)
-        assertEquals("camp1", sentMessage?.campsiteId)
         assertEquals("entrant1", sentMessage?.senderId)
         assertEquals("Is early check-in possible?", sentMessage?.text)
         rule.onNodeWithTag("message_text").assertTextEquals("0/500".let { "" }.ifEmpty { "" })
@@ -61,7 +60,7 @@ class MessageOwnerSectionTest {
     @Test
     fun failedSend_showsTryAgain() {
         rule.setContent {
-            ComposeMessageComponent("res1", "camp1", entrantId = "entrant1", send = { _, onDone -> onDone(false) })
+            ComposeMessageComponent("res1", isOwner = false, senderId = "entrant1", send = { _, onDone -> onDone(false) })
         }
         rule.onNodeWithTag("message_text").performTextInput("Hello")
         rule.onNodeWithTag("message_send").performClick()
