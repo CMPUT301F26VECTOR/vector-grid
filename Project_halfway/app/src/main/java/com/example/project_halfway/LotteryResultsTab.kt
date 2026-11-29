@@ -54,10 +54,11 @@ import androidx.compose.ui.text.input.KeyboardType
  *
  * An entrant with a reservation can also write a message to the campsite
  * owner under it (US 01.14.01, see MessageOwnerSection).
- *
- * Outstanding issues: a reservation can't be changed or cancelled yet
- * (US 01.07.01), and multi-campsite lotteries aren't supported (US 01.04.02).
  * The owner can't read the entrant's messages yet; that is the owner's story.
+ *
+ * Supports campsite selection, date availability, offer decline,
+ * booking review and reservation confirmation.
+ *
  */
 @Composable
 fun LotteryResultsTab() {
@@ -91,7 +92,13 @@ fun LotteryResultsTab() {
                 }
             }
             ReservationRepository.getForEntrant(entrantId) { list ->
-                for (reservation in list) reservations[reservation.lotteryId] = reservation
+                for (reservation in list) {
+                    reservations[reservation.lotteryId] = reservation
+                    CampsiteRepository.getById(reservation.campsiteId) { campsite ->
+                        campsiteNames[reservation.campsiteId] =
+                            campsite.getCampsiteName()
+                    }
+                }
                 loading = false
             }
         }
@@ -112,7 +119,9 @@ fun LotteryResultsTab() {
         for (result in results.toList()) {
             val reservation = reservations[result.lotteryId]
             LotteryResultCard(
-                campsiteName = campsiteNames[result.campsiteId] ?: "Campsite",
+                campsiteName = campsiteNames[
+                    reservation?.campsiteId ?: result.campsiteId
+                ] ?: "Campsite",
                 message = result.message,
                 isWin = result.isWin(),
                 reservedText = reservation?.let { WaitlistHelper.reservedText(it) },
@@ -142,6 +151,12 @@ fun LotteryResultsTab() {
             onReserved = { reservation ->
                 reservations[reservation.lotteryId] = reservation
                 reserving = null
+
+                CampsiteRepository.getById(reservation.campsiteId) { campsite ->
+                    campsiteNames[reservation.campsiteId] =
+                        campsite.getCampsiteName()
+                }
+
                 confirmedReservation = reservation
             }
         )
@@ -364,6 +379,8 @@ fun ReserveDatesDialog(
 ) {
     var lottery by remember { mutableStateOf<Lottery?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
+    // Selected campsite for US 01.04.02
+    var selectedCampsiteId by remember(lotteryId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(lotteryId) {
         LotteryRepository.getById(lotteryId) { found ->
@@ -385,7 +402,30 @@ fun ReserveDatesDialog(
             )
         }
     } else {
-        BookingPeriodPicker(entrantId, loaded, onDismiss, onReserved)
+        val multipleCampsites = loaded.campsiteIds.size > 1
+
+        if (multipleCampsites && selectedCampsiteId == null) {
+            CampsiteSelectionDialog(
+                campsiteIds = loaded.campsiteIds,
+                onSelect = { selectedCampsiteId = it },
+                onDismiss = onDismiss
+            )
+        } else {
+            BookingPeriodPicker(
+                entrantId = entrantId,
+                lottery = loaded,
+                onDismiss = {
+                    if (multipleCampsites) {
+                        selectedCampsiteId = null
+                    } else {
+                        onDismiss()
+                    }
+                },
+                onReserved = onReserved,
+                selectedCampsiteId = selectedCampsiteId
+                    ?: loaded.campsiteId
+            )
+        }
     }
 }
 
@@ -396,32 +436,34 @@ private fun BookingPeriodPicker(
     entrantId: String,
     lottery: Lottery,
     onDismiss: () -> Unit,
-    onReserved: (Reservation) -> Unit
+    onReserved: (Reservation) -> Unit,
+    selectedCampsiteId: String = lottery.campsiteId
+
 ) {
     var campsite by remember { mutableStateOf<CampsiteModel?>(null) }
-    LaunchedEffect(lottery.campsiteId) {
-        CampsiteRepository.getById(lottery.campsiteId) { found ->
+    LaunchedEffect(selectedCampsiteId) {
+        CampsiteRepository.getById(selectedCampsiteId) { found ->
             campsite = found
         }
     }
     //for us 01.04.01
-    var bookedReservations by remember(lottery.campsiteId) {
+    var bookedReservations by remember(selectedCampsiteId) {
         mutableStateOf<List<Reservation>>(emptyList())
     }
-    var availabilityLoading by remember(lottery.campsiteId) {
+    var availabilityLoading by remember(selectedCampsiteId) {
         mutableStateOf(true)
     }
-    var availabilityError by remember(lottery.campsiteId) {
+    var availabilityError by remember(selectedCampsiteId) {
         mutableStateOf(false)
     }
 
 
-    DisposableEffect(lottery.campsiteId) {
+    DisposableEffect(selectedCampsiteId) {
         availabilityLoading = true
         availabilityError = false
 
         val listener = ReservationRepository.listenForCampsiteReservations(
-            lottery.campsiteId
+            selectedCampsiteId
         ) { found ->
             if (found == null) {
                 availabilityError = true
@@ -495,6 +537,52 @@ private fun BookingPeriodPicker(
 
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    // Booking review for US 01.04.02
+    var pendingReservation by remember { mutableStateOf<Reservation?>(null) }
+    val pending = pendingReservation
+    val selectedCampsite = campsite
+
+    if (pending != null && selectedCampsite != null) {
+        val nights = ((end!! - start!!) / 86_400_000L) + 1
+        val subtotal = nights * selectedCampsite.getPricePerNight()
+        val gst = subtotal * 0.05
+
+        BookCampsiteDialog(
+            campsite = selectedCampsite,
+            reservation = pending,
+            nights = nights,
+            subtotal = subtotal,
+            gst = gst,
+            saving = saving,
+            error = error,
+            onBook = {
+                if (!valid) {
+                    pendingReservation = null
+                    error = "Please select available dates."
+                } else {
+                    saving = true
+                    error = ""
+
+                    ReservationRepository.save(pending) { saved ->
+                        saving = false
+
+                        if (saved != null) {
+                            pendingReservation = null
+                            onReserved(saved)
+                        } else {
+                            error = "Could not reserve, try again."
+                        }
+                    }
+                }
+            },
+            onBack = {
+                pendingReservation = null
+                error = ""
+            }
+        )
+
+        return
+    }
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -503,13 +591,14 @@ private fun BookingPeriodPicker(
                 enabled = valid && !saving,
                 onClick = {
                     if (start != null && end != null && lottery.isWithinBookingPeriod(start, end)) {
-                        saving = true
                         val nights = ((end - start) / 86_400_000L) + 1
-                        val totalCost = nights * (campsite?.getPricePerNight() ?: 0.0)
+                        val subtotal = nights * (campsite?.getPricePerNight() ?: 0.0)
+                        val gst = subtotal * 0.05
+                        val totalCost = subtotal + gst
                         val reservation = Reservation(
                             entrantId = entrantId,
                             lotteryId = lottery.id,
-                            campsiteId = lottery.campsiteId,
+                            campsiteId = selectedCampsiteId,
                             startDate = CampsiteForm.millisToDate(start),
                             endDate = CampsiteForm.millisToDate(end),
                             createdAt = System.currentTimeMillis(),
@@ -517,14 +606,11 @@ private fun BookingPeriodPicker(
                             rulesAgreed = rulesAgreed,
                             totalCost = totalCost
                         )
-                        ReservationRepository.save(reservation) { saved ->
-                            saving = false
-                            if (saved != null) onReserved(saved) else error = "Could not reserve, try again."
-                        }
+                        pendingReservation = reservation
                     }
                 }
             ) {
-                Text("Reserve", color = if (valid) AppGreen else Color.Gray)
+                Text("Continue to booking", color = if (valid) AppGreen else Color.Gray)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = AppGreen) } }
