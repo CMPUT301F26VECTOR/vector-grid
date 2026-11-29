@@ -335,6 +335,40 @@ class Lottery(
         if (!isDrawDue(now)) {
             return false
         }
+        pickWinners(random)
+        return true
+    }
+
+    /**
+     * Checks if the draw can be forced before registration closes, to show the
+     * draw in a demo (US 02.05.01).
+     *
+     * @param now the current time in milliseconds
+     * @return true if registration is open, somebody has joined and nobody has drawn yet
+     */
+    fun canForceDraw(now: Long): Boolean {
+        return !isDrawn && isActive(now) && _waitingList.isNotEmpty()
+    }
+
+    /**
+     * Draws the winners early, the same random way as drawWinners (US 02.05.01).
+     * The caller also has to save now as the end of registration, so nobody
+     * can join after the draw.
+     *
+     * @param now the current time in milliseconds
+     * @param random where the randomness comes from
+     * @return true if a draw happened, false if canForceDraw says no
+     */
+    fun forceDraw(now: Long, random: Random = Random.Default): Boolean {
+        if (!canForceDraw(now)) {
+            return false
+        }
+        pickWinners(random)
+        return true
+    }
+
+    // The draw itself: the first numberOfWinners of the shuffled list win
+    private fun pickWinners(random: Random) {
         val shuffled = _waitingList.shuffled(random)
         val spots = numberOfWinners.coerceAtLeast(0)
 
@@ -343,6 +377,5 @@ class Lottery(
         _notSelected.clear()
         _notSelected.addAll(shuffled.drop(spots))
         isDrawn = true
-        return true
     }
 }

@@ -106,4 +106,46 @@ class LotteryDrawTest {
         assertFalse(lottery.isDrawDue(today - 3 * oneDay)) // still open then
         assertTrue(lottery.isDrawDue(today))
     }
+
+    // ---- forcing the draw for the demo (US 02.05.01) ----
+
+    private fun openLottery(waitingList: List<String>, winners: Int = 2) =
+        Lottery("lottery_2", "camp_001", today - oneDay, today + oneDay, waitingList, winners)
+
+    @Test
+    fun forceDraw_whileRegistrationOpen_drawsLikeTheRealOne() {
+        val lottery = openLottery(fiveEntrants)
+
+        assertTrue(lottery.forceDraw(today, Random(3)))
+
+        assertTrue(lottery.isDrawn)
+        assertEquals(2, lottery.winners.size)
+        assertEquals(fiveEntrants.toSet(), (lottery.winners + lottery.notSelected).toSet())
+        assertEquals(5, LotteryResultNotification.forDraw(lottery, today).size)
+    }
+
+    @Test
+    fun forceDraw_fewerEntrantsThanSpots_everyoneWins() {
+        val lottery = openLottery(listOf("ent_amy"), winners = 4)
+        assertTrue(lottery.forceDraw(today, Random(3)))
+        assertEquals(listOf("ent_amy"), lottery.winners)
+    }
+
+    @Test
+    fun forceDraw_onlyOnce() {
+        val lottery = openLottery(fiveEntrants)
+        lottery.forceDraw(today, Random(3))
+        val first = lottery.winners.toList()
+
+        assertFalse(lottery.forceDraw(today, Random(99)))
+        assertFalse(lottery.drawWinners(today + 5 * oneDay, Random(99)))
+        assertEquals(first, lottery.winners)
+    }
+
+    @Test
+    fun forceDraw_needsOpenRegistrationAndEntrants() {
+        assertFalse(openLottery(emptyList()).forceDraw(today))
+        assertFalse(openLottery(fiveEntrants).forceDraw(today - 2 * oneDay)) // not open yet
+        assertFalse(closedLottery(fiveEntrants, winners = 2).forceDraw(today)) // the real draw's job
+    }
 }

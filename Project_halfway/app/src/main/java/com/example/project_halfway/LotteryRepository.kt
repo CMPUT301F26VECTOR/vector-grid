@@ -40,7 +40,7 @@ import com.google.firebase.firestore.Filter
  *
  * Outstanding issues: lotteries can't be deleted yet, and the draw only runs
  * when the owner opens the lottery's waitlist screen after registration
- * closes, not on a server timer (see drawIfDue).
+ * closes, not on a server timer (see drawIfDue). forceDraw is for demos.
  *
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
@@ -317,6 +317,29 @@ object LotteryRepository {
      * @param onDone gets the lottery after this (drawn or not), or null if it couldn't be loaded
      */
     fun drawIfDue(lotteryId: String, onDone: (Lottery?) -> Unit) {
+        runDraw(lotteryId, { lottery, now -> lottery.drawWinners(now) }, { emptyMap() }, onDone)
+    }
+
+    /**
+     * Forces the draw while registration is still open, to show it in a demo
+     * (US 02.05.01). Works like drawIfDue, with the same random draw, records
+     * and notifications, and also closes registration at this moment.
+     *
+     * @param lotteryId the lottery's id
+     * @param onDone gets the lottery after this (its isDrawn says whether it was
+     * drawn), or null if it couldn't be loaded or saved
+     */
+    fun forceDraw(lotteryId: String, onDone: (Lottery?) -> Unit) {
+        runDraw(lotteryId, { lottery, now -> lottery.forceDraw(now) }, { now -> mapOf("endDate" to now) }, onDone)
+    }
+
+    // One draw in a transaction: draw tries it, and extraFields are saved along with the result
+    private fun runDraw(
+        lotteryId: String,
+        draw: (Lottery, Long) -> Boolean,
+        extraFields: (Long) -> Map<String, Any>,
+        onDone: (Lottery?) -> Unit
+    ) {
         val document = ownerLotteries().document(lotteryId)
 
         FirebaseSecurity.ownerDb.runTransaction { transaction ->
@@ -327,14 +350,14 @@ object LotteryRepository {
             } else {
                 val lottery = fromMap(snapshot.id, data)
                 val now = System.currentTimeMillis()
-                if (lottery.drawWinners(now)) {
+                if (draw(lottery, now)) {
                     transaction.update(
                         document,
                         mapOf(
                             "winners" to lottery.winners,
                             "notSelected" to lottery.notSelected,
                             "drawn" to true
-                        )
+                        ) + extraFields(now)
                     )
  
                     for (notification in LotteryResultNotification.forDraw(lottery, now)) {

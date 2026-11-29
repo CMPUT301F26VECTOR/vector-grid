@@ -261,4 +261,54 @@ class LotteryEntrantsListTest {
                 .isEmpty()
         )
     }
+
+    // ---- forcing the draw for the demo (US 02.05.01) ----
+
+    private fun showUndrawn(message: String = "", onDrawNow: (() -> Unit)?) {
+        composeRule.setContent {
+            LotteryEntrantsList(
+                lottery = Lottery(id = "lot1", campsiteId = "camp1", startDate = 0, endDate = 0),
+                waitlistNames = listOf("Priya Shah", "Tom Nguyen"),
+                winnerNames = emptyList(),
+                isDrawn = false,
+                drawMessage = message,
+                onDrawNow = onDrawNow
+            )
+        }
+        composeRule.onNodeWithTag("winners_tab").performClick()
+    }
+
+    @Test
+    fun drawNow_drawsOnlyAfterConfirming() {
+        var draws = 0
+        showUndrawn { draws++ }
+
+        composeRule.onNodeWithTag("draw_now_button").performClick()
+        composeRule.runOnIdle { assertTrue(draws == 0) }
+        composeRule.onNodeWithTag("draw_now_confirm").performClick()
+        composeRule.runOnIdle { assertTrue(draws == 1) }
+    }
+
+    @Test
+    fun drawNow_cancelled_doesNothing() {
+        var draws = 0
+        showUndrawn { draws++ }
+
+        composeRule.onNodeWithTag("draw_now_button").performClick()
+        composeRule.onNodeWithTag("draw_now_cancel").performClick()
+        composeRule.onNodeWithTag("draw_now_confirm").assertDoesNotExist()
+        composeRule.runOnIdle { assertTrue(draws == 0) }
+    }
+
+    @Test
+    fun drawNow_isHiddenWhenItIsNotOffered() {
+        showUndrawn(onDrawNow = null)
+        composeRule.onNodeWithTag("draw_now_button").assertDoesNotExist()
+    }
+
+    @Test
+    fun drawNow_failureIsShown() {
+        showUndrawn(message = "Could not draw, please try again.") {}
+        composeRule.onNodeWithTag("draw_now_message").assertIsDisplayed()
+    }
 }
