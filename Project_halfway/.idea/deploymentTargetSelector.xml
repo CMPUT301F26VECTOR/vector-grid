@@ -13,17 +13,6 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="campsiteRatingSection_selectStarAndSubmit()">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-26T19:51:52.813103Z">
-          <Target type="DEFAULT_BOOT">
-            <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/mirahsayed/.android/avd/Pixel_2.avd" />
-            </handle>
-          </Target>
-        </DropdownSelection>
-        <DialogSelection />
-      </SelectionState>
       <SelectionState runConfigName="claimSpotButton_disabledUntilRulesAccepted()">
         <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-11-26T19:51:52.813103Z">
@@ -55,6 +44,10 @@
             </handle>
           </Target>
         </DropdownSelection>
+        <DialogSelection />
+      </SelectionState>
+      <SelectionState runConfigName="pastReservationCard_showsCampsiteLocationAndDates()">
+        <option name="selectionMode" value="DROPDOWN" />
         <DialogSelection />
       </SelectionState>
     </selectionStates>

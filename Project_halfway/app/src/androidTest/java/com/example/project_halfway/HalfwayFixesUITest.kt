@@ -357,5 +357,99 @@ class HalfwayFixesUITest {
         composeRule.onNodeWithText("Rate your stay:").assertDoesNotExist()
     }
 
+    @Test
+    fun pastReservationCard_showsCampsiteLocationAndDates() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-05-10",
+            endDate = "2026-05-15",
+            createdAt = 1000L,
+            guests = 2,
+            totalCost = 150.0
+        )
 
+        composeRule.setContent {
+            PastReservationCard(
+                reservation = reservation,
+                campsiteName = "Pine Valley Campsite",
+                campsiteLocation = "Jasper, AB"
+            )
+        }
+
+        composeRule.onNodeWithText("Pine Valley Campsite").assertIsDisplayed()
+        composeRule.onNodeWithText("Location: Jasper, AB").assertIsDisplayed()
+        composeRule.onNodeWithText("Dates: 2026-05-10 to 2026-05-15").assertIsDisplayed()
+    }
+
+    @Test
+    fun reservationCard_clickOpensReservationDetails() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-06-10",
+            endDate = "2026-06-15",
+            createdAt = 1000L,
+            guests = 4,
+            totalCost = 250.0
+        )
+
+        var viewingDetails = false
+
+        composeRule.setContent {
+            ActiveReservationCard(
+                reservation = reservation,
+                campsiteName = "Lakeside Campsite",
+                campsiteLocation = "Banff, AB",
+                onCancel = {},
+                onViewDetails = { viewingDetails = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("view_details_button").performClick()
+        assertTrue(viewingDetails)
+    }
+
+    @Test
+    fun reservationDetails_displaysAllInformation() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-06-10",
+            endDate = "2026-06-15",
+            createdAt = 1000L,
+            guests = 3,
+            rulesAgreed = true,
+            totalCost = 200.0
+        )
+
+        var dismissed = false
+
+        composeRule.setContent {
+            ReservationDetails(
+                reservation = reservation,
+                campsiteName = "Rocky Mountain Camp",
+                campsiteLocation = "Canmore, AB",
+                onDismiss = { dismissed = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("reservation_details_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Reservation Details").assertIsDisplayed()
+        composeRule.onNodeWithText("Rocky Mountain Camp").assertIsDisplayed()
+        composeRule.onNodeWithText("Location: Canmore, AB").assertIsDisplayed()
+        composeRule.onNodeWithText("Check-in: 2026-06-10").assertIsDisplayed()
+        composeRule.onNodeWithText("Check-out: 2026-06-15").assertIsDisplayed()
+        composeRule.onNodeWithText("Guests: 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Total cost: $200.00").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("close_details_button").performClick()
+        assertTrue(dismissed)
+    }
 }

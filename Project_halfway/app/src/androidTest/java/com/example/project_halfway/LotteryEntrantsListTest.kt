@@ -158,6 +158,22 @@ class LotteryEntrantsListTest {
             .assertIsDisplayed()
     }
 
+    private val dummyLottery = Lottery(
+        "",
+        "",
+        startDate = 0,
+        endDate = 0,
+        waitingList = emptyList(),
+        numberOfWinners = 0,
+        winners = emptyList(),
+        notSelected = emptyList(),
+        isDrawn = false,
+        bookingStartDate = 0,
+        bookingEndDate = 0,
+        waitlistCapacity = 0,
+        campsiteIds = emptyList()
+    )
+
     /**
      * US 01.04.03:
      * The owner sees when a winner has declined an offer.
@@ -166,6 +182,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_declinedOffer_showsDeclinedStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = dummyLottery,
                 waitlistNames = listOf("Priya Shah", "Tom Nguyen"),
                 winnerNames = listOf("Tom Nguyen"),
                 isDrawn = true,
@@ -196,6 +213,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_pendingOffer_doesNotShowDeclinedStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = dummyLottery,
                 waitlistNames = listOf("Priya Shah"),
                 winnerNames = listOf("Priya Shah"),
                 isDrawn = true,
@@ -227,6 +245,7 @@ class LotteryEntrantsListTest {
     fun winnersTab_onlyDeclinedWinnerShowsStatus() {
         composeRule.setContent {
             LotteryEntrantsList(
+                lottery = dummyLottery,
                 waitlistNames = listOf("Priya Shah", "Tom Nguyen"),
                 winnerNames = listOf("Priya Shah", "Tom Nguyen"),
                 isDrawn = true,

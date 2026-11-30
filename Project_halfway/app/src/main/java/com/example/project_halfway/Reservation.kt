@@ -135,7 +135,7 @@ data class Reservation(
             status = m["status"] as? String ?: STATUS_ACTIVE,
             cancelledAt = (m["cancelledAt"] as? Number)?.toLong() ?: 0L,
             guests = (m["guests"] as? Number)?.toInt() ?: 0,
-            rulesAgreed =  m["agreedToRules"] as? Boolean?: false,
+            rulesAgreed = (m["rulesAgreed"] as? Boolean) ?: (m["agreedToRules"] as? Boolean) ?: false,
             totalCost = (m["totalCost"] as? Number)?.toDouble() ?: 0.0
         )
     }
