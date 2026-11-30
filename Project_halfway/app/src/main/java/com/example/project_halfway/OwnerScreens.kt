@@ -306,12 +306,18 @@ fun OwnerScreens(
             }
         }
 
+        // US 02.10.02
+        "notifications" -> {
+            OwnerNotificationLogScreen(onBack = { screen = ownerBackTarget(screen) }, ownerId)
+        }
+
         else -> {
             OwnerHomeScreenUI(
                 onSignOut = onSignOut,
                 onRegisterClick = { screen = "register" },
                 onMyCampsitesClick = { screen = "mine" },
                 onReservationsClick = { screen = "reservations" },
+                onNotificationsClick = { screen = "notifications"},
                 adminActing = adminActing
             )
         }

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Cabin
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ fun OwnerHomeScreenUI(
     onRegisterClick: () -> Unit = {},
     onMyCampsitesClick: () -> Unit = {},
     onReservationsClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
     adminActing: Boolean = false
 ) {
     LightStatusBarIcons()
@@ -96,6 +98,14 @@ fun OwnerHomeScreenUI(
             subtitle = "Active, past and cancelled reservations",
             onClick = onReservationsClick,
             modifier = Modifier.testTag("reservations_card")
+        )
+        Spacer(Modifier.height(12.dp))
+        HomeCard(
+            icon = Icons.Filled.NotificationsNone,
+            title = "Notifications",
+            subtitle = "View a list of all sent notifications",
+            onClick = onNotificationsClick,
+            modifier = Modifier.testTag("notifications_card")
         )
 
         Spacer(Modifier.weight(1f))
