@@ -1,5 +1,7 @@
 package com.example.project_halfway
 
+import java.util.Locale
+
 /**
  * Makes the text for a CSV file with the entrant's reservations, so they
  * can download it and open it in Excel or Google Sheets.
@@ -19,7 +21,7 @@ package com.example.project_halfway
 object ReservationCsv {
 
     /** The first line of the file with the column names. */
-    const val HEADER = "Campsite,Start date,End date,Guests,Status,Reserved on,Cancelled on"
+    const val HEADER = "Campsite,Start date,End date,Guests,Total cost,Status,Reserved on,Cancelled on"
 
     /**
      * Makes the whole CSV text: the header and then one line for each reservation.
@@ -57,10 +59,19 @@ object ReservationCsv {
             clean(r.startDate) + "," +
             clean(r.endDate) + "," +
             r.guests + "," +
+            costText(r.totalCost) + "," +
             clean(r.status) + "," +
             reservedOn + "," +
             cancelledOn
     }
+
+    /**
+     * Writes a cost with two decimals and no dollar sign, so a spreadsheet reads it as a number.
+     *
+     * @param cost the total cost, or 0 for a reservation saved before costs were kept
+     * @return the cost, like "126.00", or "" if it isn't known
+     */
+    fun costText(cost: Double): String = if (cost > 0.0) String.format(Locale.US, "%.2f", cost) else ""
 
     /**
      * Makes a value safe to put in a CSV file. If it has a comma, a quote or

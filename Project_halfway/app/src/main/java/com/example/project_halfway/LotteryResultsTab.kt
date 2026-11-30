@@ -58,9 +58,11 @@ import java.time.LocalDate
  * booking review and reservation confirmation.
  *
  * Outstanding issues: None known.
+ *
+ * @param offerLotteryId the lottery whose result is shown first, when its notification was tapped, or ""
  */
 @Composable
-fun LotteryResultsTab() {
+fun LotteryResultsTab(offerLotteryId: String = "") {
     val entrantId = FirebaseSecurity.auth.currentUser?.uid ?: ""
 
     val results = remember { mutableStateListOf<LotteryResultNotification>() }
@@ -86,7 +88,7 @@ fun LotteryResultsTab() {
         }
         ReservationRepository.getNotifications(entrantId) { found ->
             results.clear()
-            results.addAll(found)
+            results.addAll(offerFirst(found, offerLotteryId))
             for (result in found) {
                 CampsiteRepository.getById(result.campsiteId) { campsite ->
                     campsiteNames[result.campsiteId] = campsite.getCampsiteName()
@@ -739,3 +741,13 @@ private fun LotteryResultCardPreview() {
         )
     }
 }
+
+/**
+ * Puts one lottery's results first, and leaves the rest in order (US 01.03.01).
+ *
+ * @param results the entrant's lottery results
+ * @param lotteryId the lottery to put first, or "" for none
+ * @return the same results
+ */
+fun offerFirst(results: List<LotteryResultNotification>, lotteryId: String): List<LotteryResultNotification> =
+    if (lotteryId.isBlank()) results else results.sortedByDescending { it.lotteryId == lotteryId }

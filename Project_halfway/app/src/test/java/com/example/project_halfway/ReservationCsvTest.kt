@@ -3,6 +3,7 @@ package com.example.project_halfway
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * Tests for ReservationCsv: the header, one row per reservation, cancelled
@@ -18,7 +19,7 @@ class ReservationCsvTest {
 
     private val active = Reservation(
         id = "r1", entrantId = "entrantA", lotteryId = "lot1", campsiteId = "jasper",
-        startDate = "2027-05-14", endDate = "2027-05-16", createdAt = 0L, guests = 4
+        startDate = "2027-05-14", endDate = "2027-05-16", createdAt = 0L, guests = 4, totalCost = 126.0
     )
 
     private val cancelled = Reservation(
@@ -43,13 +44,13 @@ class ReservationCsvTest {
 
     @Test
     fun row_hasTheReservationDetails() {
-        assertEquals("Jasper Pines,2027-05-14,2027-05-16,4,active,,", ReservationCsv.row(active, "Jasper Pines"))
+        assertEquals("Jasper Pines,2027-05-14,2027-05-16,4,126.00,active,,", ReservationCsv.row(active, "Jasper Pines"))
     }
 
     @Test
     fun build_showsCancelledStatus_andQuotesNamesWithCommas() {
         val csv = ReservationCsv.build(listOf(cancelled, active), names)
-        assertTrue(csv.contains("\"Tunnel Mountain, Banff\",2027-06-01,2027-06-03,2,cancelled"))
+        assertTrue(csv.contains("\"Tunnel Mountain, Banff\",2027-06-01,2027-06-03,2,,cancelled"))
     }
 
     @Test
@@ -62,6 +63,26 @@ class ReservationCsvTest {
     fun build_usesTheIdIfTheNameIsMissing() {
         val csv = ReservationCsv.build(listOf(active), emptyMap())
         assertTrue(csv.contains("jasper,2027-05-14"))
+    }
+
+    /** Every row has as many columns as the header. */
+    @Test
+    fun rowsMatchTheHeader() {
+        assertEquals(ReservationCsv.HEADER.split(",").size, ReservationCsv.row(active, "Jasper Pines").split(",").size)
+        assertEquals("Total cost", ReservationCsv.HEADER.split(",")[4])
+    }
+
+    /** The cost has two decimals and a dot in every language, and is blank when not known. */
+    @Test
+    fun costText_isANumberASpreadsheetCanRead() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.FRANCE)
+            assertEquals("1234.50", ReservationCsv.costText(1234.5))
+            assertEquals("", ReservationCsv.costText(0.0))
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 
     @Test

@@ -49,6 +49,11 @@ data class EntrantNotification(
         return type == TYPE_OWNER_MESSAGE
     }
 
+    /** True if the entrant won a lottery, so there is an offer to open (US 01.03.01). */
+    fun isWin(): Boolean {
+        return type == TYPE_WON
+    }
+
     /** The title shown on top of the notification. */
     fun title(): String {
         return titleFor(type)

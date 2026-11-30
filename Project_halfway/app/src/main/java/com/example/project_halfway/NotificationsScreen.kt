@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,7 +45,7 @@ import java.util.Locale
 
 /**
  * The entrant's Notifications screen. It opens from the "Notifications" card
- * on the home screen, or when a pop-up is tapped.
+ * on the home screen, or when a pop-up is tapped. Tapping a win opens its offer.
  *
  * It shows all the entrant's notifications: lottery wins and losses,
  * reservations, cancellations and owner messages. At the top there is a
@@ -189,7 +190,10 @@ fun NotificationsScreen(onBackClick: () -> Unit) {
                 title = n.title(),
                 campsiteName = campsiteNames[n.campsiteId] ?: "",
                 text = n.text(),
-                time = n.sentAtText()
+                time = n.sentAtText(),
+                onClick = if (n.isWin()) {
+                    { context.startActivity(MyEntriesActivity.offerIntent(context, n.lotteryId)) }
+                } else null
             )
         }
     }
@@ -232,15 +236,23 @@ fun OptOutRow(optedOut: Boolean, onChange: (Boolean) -> Unit) {
  * @param campsiteName the campsite name, or "" if we don't know it
  * @param text the notification text
  * @param time when it was sent
+ * @param onClick called when the card is tapped, or null if there is nothing to open
  */
 @Composable
-fun NotificationCard(title: String, campsiteName: String, text: String, time: String) {
+fun NotificationCard(
+    title: String,
+    campsiteName: String,
+    text: String,
+    time: String,
+    onClick: (() -> Unit)? = null
+) {
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .testTag("notification_card")
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -249,6 +261,9 @@ fun NotificationCard(title: String, campsiteName: String, text: String, time: St
                 Text(campsiteName, fontSize = 14.sp, color = AppGreen)
             }
             Text(text, fontSize = 14.sp, color = Color.Black, modifier = Modifier.padding(top = 4.dp))
+            if (onClick != null) {
+                Text("Tap to see your offer.", fontSize = 13.sp, color = Color.DarkGray)
+            }
             if (time != "") {
                 Text(time, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
             }

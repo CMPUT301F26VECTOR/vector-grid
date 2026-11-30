@@ -58,11 +58,19 @@ private val EntriesGreen = Color(0xFF566C11)
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
  * @param onBackClick called when the back arrow is pressed
+ * @param startTab the tab that is open first
+ * @param offerLotteryId the lottery whose offer is shown first on the Lottery tab, or ""
+ * @param lotteryTab shows the Lottery tab for that lottery; replaced in tests
  */
 
 @Composable
-fun MyEntriesScreen(onBackClick: () -> Unit) {
-    var selectedTab by remember { mutableStateOf(1) }
+fun MyEntriesScreen(
+    onBackClick: () -> Unit,
+    startTab: Int = MyEntriesActivity.WAITLISTED_TAB,
+    offerLotteryId: String = "",
+    lotteryTab: @Composable (String) -> Unit = { LotteryResultsTab(it) }
+) {
+    var selectedTab by remember { mutableStateOf(startTab) }
     val tabs = listOf("Reservations", "Waitlisted", "Lottery")
 
     LightStatusBarIcons()
@@ -93,7 +101,7 @@ fun MyEntriesScreen(onBackClick: () -> Unit) {
             // Active and past reservations (US 01.06.01, 01.06.02, 01.07.01)
             0 -> ActiveReservationsTab()
             // Draw results, and reserving dates for a win (US 02.05.01, 02.04.04)
-            else -> LotteryResultsTab()
+            else -> lotteryTab(offerLotteryId)
         }
     }
 }

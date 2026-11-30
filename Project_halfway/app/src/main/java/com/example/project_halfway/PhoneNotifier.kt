@@ -24,7 +24,7 @@ import androidx.core.content.ContextCompat
  * NotificationWatcher (below) watches the entrant's notifications in
  * Firestore while the app is open and shows a pop-up for each new one.
  * If the entrant turned notifications off, nothing pops up (US 01.10.01).
- * Tapping a pop-up opens the Notifications screen.
+ * Tapping a win opens its lottery offer, and any other pop-up the Notifications screen.
  *
  * Used for US 01.03.01, US 01.03.02 and US 01.10.01.
  *
@@ -72,6 +72,21 @@ object PhoneNotifier {
     }
 
     /**
+     * Picks what tapping a notification opens: the lottery offer for a win
+     * (US 01.03.01), and the Notifications screen for anything else.
+     *
+     * @param context the app context
+     * @param n the notification
+     * @return the intent that opens the screen
+     */
+    fun intentFor(context: Context, n: EntrantNotification): Intent {
+        if (n.isWin()) {
+            return MyEntriesActivity.offerIntent(context, n.lotteryId)
+        }
+        return Intent(context, NotificationsActivity::class.java)
+    }
+
+    /**
      * Shows one notification as a pop-up. Does nothing if we don't have permission.
      *
      * @param context the app context
@@ -83,10 +98,9 @@ object PhoneNotifier {
         }
         createChannel(context)
 
-        // when the pop-up is tapped, open the Notifications screen
-        val intent = Intent(context, NotificationsActivity::class.java)
+        // each pop-up needs its own request code, or two wins would open the same offer
         val openScreen = PendingIntent.getActivity(
-            context, 0, intent,
+            context, n.id.hashCode(), intentFor(context, n),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
