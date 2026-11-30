@@ -10,10 +10,11 @@ Built for CMPUT 301 (Fall 2026) by team CMPUT301F26VECTOR with Kotlin, Jetpack C
 
 You need **Android 7.0 or newer** with **Google Play services**, and an internet connection. There is nothing to set up.
 
-## Are you one of these?
+## Are you one of these? Sounds like you need CamperMax
 - **Entrants** browse campsites on a list or a map, join lotteries, book the stay they win, and message the owner. No password: your device is your identity.
 - **Campsite owners** list campsites, run lotteries, notify entrants and manage reservations.
 - **Admins** look after campsites, profiles, images, reviews, ratings and lotteries.
+Sounds like you need CamperMax
 
 How lotteries work is explained in the app under **App Policy and Guidelines**.
 
