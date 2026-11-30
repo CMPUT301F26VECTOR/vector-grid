@@ -102,6 +102,9 @@ fun OwnerReservationsScreen(
         onReject = { reservationId, entrantId, campsiteId ->
             if (!rejecting) {
                 rejecting = true
+
+
+
                 message = ""
                 reject(reservationId, entrantId, campsiteId) { worked ->
                     rejecting = false
@@ -333,6 +336,8 @@ private fun ReservationCard(
     onRejectClick: (String, String, String) -> Unit = { _, _, _ -> }
 ) {
     val r = row.reservation
+    var messagingOpen by remember { mutableStateOf(false)}
+
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
@@ -363,6 +368,20 @@ private fun ReservationCard(
                     modifier = Modifier.testTag("reject_button_${r.id}")
                 ) {
                     Text("Reject", color = Color.White)
+                }
+
+                // Messaging the entrant
+                Button(
+                    onClick = {
+                        messagingOpen = !messagingOpen
+                    },
+                    colors = greenOutlinedButtonColors(),
+                    modifier = Modifier.testTag("message_entrant")
+                ) { Text("Message entrant") }
+
+                if (messagingOpen) {
+                    MessagingScreen(reservationId = r.id, isOwner = true,
+                        onBackClick = { messagingOpen = false})
                 }
             }
         }

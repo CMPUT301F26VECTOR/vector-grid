@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,6 +183,7 @@ fun ActiveReservationCard(
     campsiteName: String,
     onCancel: () -> Unit
 ) {
+    var messagingOpen by remember { mutableStateOf(false)}
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -207,6 +209,19 @@ fun ActiveReservationCard(
                 )
             ) {
                 Text("Cancel reservation")
+            }
+
+            Button(
+                onClick = {
+                    messagingOpen = !messagingOpen
+                },
+                colors = greenOutlinedButtonColors(),
+                modifier = Modifier.testTag("message_owner")
+            ) { Text("Message campsite owner") }
+
+            if (messagingOpen) {
+                MessagingScreen(reservationId = reservation.id, isOwner = false,
+                    onBackClick = { messagingOpen = false})
             }
 
             Text("Start date: ${reservation.startDate}")
