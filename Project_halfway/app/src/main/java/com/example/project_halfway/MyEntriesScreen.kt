@@ -49,9 +49,9 @@ private val EntriesGreen = Color(0xFF566C11)
  * lets a winner reserve dates inside the booking period (US 02.05.01,
  * US 02.04.04).
  *
- * The Reservations tab (ActiveReservationsTab) shows the active reservations.
+ * The Reservations tab (ActiveReservationsTab) shows the active and past reservations.
  *
- * Outstanding issues: past reservations aren't shown yet (US 01.06.02).
+ * Outstanding issues: none known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *
@@ -90,7 +90,7 @@ fun MyEntriesScreen(onBackClick: () -> Unit) {
 
         when (selectedTab) {
             1 -> WaitlistedTab()
-            // TODO: Reservations tab (US 01.06.01, 01.06.02, 01.07.01)
+            // Active and past reservations (US 01.06.01, 01.06.02, 01.07.01)
             0 -> ActiveReservationsTab()
             // Draw results, and reserving dates for a win (US 02.05.01, 02.04.04)
             else -> LotteryResultsTab()

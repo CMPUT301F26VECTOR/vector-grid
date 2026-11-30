@@ -18,11 +18,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Displays the entrant's active reservations (US 01.06.01) and lets them cancel
- * one (US 01.07.01).
+ * Displays the entrant's active reservations (US 01.06.01) and, under them, the past
+ * ones (US 01.06.02). Each opens its details, and an active one can be cancelled
+ * (US 01.07.01).
  *
- * Outstanding issues: a card doesn't show the campsite's location and can't be
- * opened for more details (US 01.06.01), and past stays aren't listed (US 01.06.02).
+ * Outstanding issues: none known.
  *
  * @param entrantId the signed in entrant's id, or "" if nobody is signed in
  * @param loadReservations loads the entrant's reservations; Firestore by default, replaced in tests
@@ -64,7 +64,7 @@ fun ActiveReservationsTab(
         if (entrantId.isBlank()) {
             loading = false
         } else {
-            ReservationRepository.getForEntrant(entrantId) { found ->
+            loadReservations(entrantId) { found ->
                 activeReservations.clear()
                 activeReservations.addAll(
                     found.filter { it.isActive(today) }
@@ -77,7 +77,7 @@ fun ActiveReservationsTab(
 
                 val allReservations = activeReservations + pastReservations
                 for (reservation in allReservations) {
-                    CampsiteRepository.getById(
+                    loadCampsite(
                         reservation.campsiteId
                     ) { campsite ->
                         campsiteNames[reservation.campsiteId] = campsite.getCampsiteName()

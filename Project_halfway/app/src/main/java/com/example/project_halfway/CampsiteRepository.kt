@@ -221,30 +221,15 @@ object CampsiteRepository {
     }
 
     /**
-     * Adds a new rating (1-5 stars) to a campsite's ratings list and updates Firestore.
+     * Adds a new rating (1-5 stars) to a campsite, as the entrant (US 01.13.01). It is
+     * added to the list as saved at that moment, so ratings given at once are all kept.
      *
      * @param campsiteId the campsite document id
      * @param rating the rating score (1 to 5)
-     * @param currentRatings the current list of ratings
      * @param onDone called with true if successful, false otherwise
      */
-    fun addRating(
-        campsiteId: String,
-        rating: Double,
-        currentRatings: List<Double>,
-        onDone: (Boolean) -> Unit
-    ) {
-        val updatedRatings = currentRatings + rating
-        val updates = mapOf(
-            "ratings" to updatedRatings,
-            "userRating" to if (updatedRatings.isNotEmpty()) updatedRatings.sum() / updatedRatings.size else 0.0
-        )
-        campsites().document(campsiteId).update(updates)
-            .addOnSuccessListener { onDone(true) }
-            .addOnFailureListener {
-                println("Failed to submit rating: ${it.message}")
-                onDone(false)
-            }
+    fun addRating(campsiteId: String, rating: Double, onDone: (Boolean) -> Unit) {
+        RatingRepository.add(campsiteId, rating.toInt(), onDone = onDone)
     }
 
     // Helpers: read a value, and use a blank or zero if it's missing.

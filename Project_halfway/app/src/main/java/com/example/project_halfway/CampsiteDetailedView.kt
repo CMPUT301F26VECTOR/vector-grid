@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.rememberScrollState
@@ -586,6 +585,9 @@ fun CampsiteMapSection(campsite: CampsiteModel) {
  * Entrants who have a past reservation at this campsite can rate it from 1 to 5 stars,
  * and the campsite's average rating updates after submission.
  *
+ * Outstanding issues: no screen opens it; Browse and the QR details use RatingSection,
+ * which rates each stay once.
+ *
  * @param campsite the campsite being viewed
  * @param entrantId the ID of the signed-in entrant, or null if none
  */
@@ -663,8 +665,7 @@ fun CampsiteRatingSection(campsite: CampsiteModel, entrantId: String?) {
                     } else {
                         CampsiteRepository.addRating(
                             campsite.getId(),
-                            selectedRating.toDouble(),
-                            currentRatings
+                            selectedRating.toDouble()
                         ) { success ->
                             if (success) {
                                 currentRatings = currentRatings + selectedRating.toDouble()
@@ -693,6 +694,3 @@ fun CampsiteRatingSection(campsite: CampsiteModel, entrantId: String?) {
         )
     }
 }
-
-
-
