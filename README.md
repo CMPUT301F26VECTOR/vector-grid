@@ -14,7 +14,6 @@ You need **Android 7.0 or newer** with **Google Play services**, and an internet
 - **Entrants** browse campsites on a list or a map, join lotteries, book the stay they win, and message the owner. No password: your device is your identity.
 - **Campsite owners** list campsites, run lotteries, notify entrants and manage reservations.
 - **Admins** look after campsites, profiles, images, reviews, ratings and lotteries.
-Sounds like you need CamperMax
 
 How lotteries work is explained in the app under **App Policy and Guidelines**.
 
