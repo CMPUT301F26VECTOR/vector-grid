@@ -83,4 +83,48 @@ class OwnerReservationMessageTest {
     fun blankIdsAreLeftOut() {
         assertTrue(logs(listOf(Message("m5", "", "", "Hello", 1L))).isEmpty())
     }
+
+    private val sent = mutableListOf<EntrantNotification>()
+    private var answer: Boolean? = null
+
+    private fun send(saves: Boolean = true, off: Set<String>? = emptySet(), entrantId: String = "ent_amy") =
+        MessageRepository.saveFromOwner(
+            fromOwner, entrantId, "camp1", ownerId = "owner1",
+            saveMessage = { _, done -> done(saves) },
+            loadOff = { _, onResult -> onResult(off) },
+            notify = { sent.add(it) },
+            onDone = { answer = it }
+        )
+
+    /** Sending saves the message, then notifies the entrant once. */
+    @Test
+    fun sendingNotifiesTheEntrantOnce() {
+        send()
+        assertEquals(true, answer)
+        assertEquals(listOf("ent_amy"), sent.map { it.entrantId })
+    }
+
+    /** A message that wasn't saved is reported, and nobody is notified. */
+    @Test
+    fun aFailedSendNotifiesNobody() {
+        send(saves = false)
+        assertEquals(false, answer)
+        assertTrue(sent.isEmpty())
+    }
+
+    /** The message still counts as sent when the entrant opted out of notifications. */
+    @Test
+    fun optingOutDoesNotStopTheMessage() {
+        send(off = setOf("ent_amy"))
+        assertEquals(true, answer)
+        assertTrue(sent.isEmpty())
+    }
+
+    /** Without an entrant there is nobody to notify. */
+    @Test
+    fun noEntrantMeansNoNotification() {
+        send(entrantId = "")
+        assertEquals(true, answer)
+        assertTrue(sent.isEmpty())
+    }
 }

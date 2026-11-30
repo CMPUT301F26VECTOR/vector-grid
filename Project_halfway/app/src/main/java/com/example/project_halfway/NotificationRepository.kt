@@ -107,7 +107,8 @@ object NotificationRepository {
      * cancellations) and the owner messages together.
      *
      * @param onResult gets all the notifications, newest first
-     * @param onError gets an error message if loading failed
+     * @param onError gets an error message if loading failed. If only the owner messages
+     * failed, onResult is called first with the rest
      */
     fun getAllForAdmin(onResult: (List<EntrantNotification>) -> Unit, onError: (String) -> Unit) {
         FirebaseSecurity.adminDB.collection("notifications").get()
@@ -127,9 +128,10 @@ object NotificationRepository {
                         list.addAll(messages)
                         onResult(NotificationHelper.newestFirst(list))
                     },
-                    onError = {
-                        // still show the app's notifications if the messages didn't load
+                    onError = { error ->
+                        // still show the app's notifications, but say some didn't load
                         onResult(NotificationHelper.newestFirst(list))
+                        onError(error)
                     }
                 )
             }

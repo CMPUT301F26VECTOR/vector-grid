@@ -62,7 +62,7 @@ fun MessagingScreen(
         MessageRepository.getMessageThread(id, lotteryId, entrantId, db, onResult)
     },
     send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
-        if (isOwner) MessageRepository.saveFromOwner(message, entrantId, campsiteId, onDone)
+        if (isOwner) MessageRepository.saveFromOwner(message, entrantId, campsiteId, onDone = onDone)
         else MessageRepository.save(message, onDone = onDone)
     }
 ) {
