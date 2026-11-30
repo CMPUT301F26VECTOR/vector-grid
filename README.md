@@ -19,11 +19,12 @@ Built for CMPUT 301 (Fall 2026) by team CMPUT301F26VECTOR with Kotlin, Jetpack C
 - An internet connection.
 - An APK from the team, or a build you make yourself (see [Working on the code](#working-on-the-code)).
 
-You don't need a Google account, an API key or a location permission. The app never asks for your own location; maps only show where campsites are.
+You don't need a Google account or an API key. The app only asks for your location when you open **Map view**; it stays on your phone and isn't saved.
 
 ### As an entrant
 1. Open the app and tap **Entrant**. Your device is your identity, so there's no username or password.
 2. **Browse Campsites** lists every campsite. Search by name, campground or area, or tap the filter icon to filter by location, dates and number of guests.
+   - **Map view: campsites near you** shows the campsites within a radius of your location, with their distances. Choose the radius, then tap a campsite in the list, or a pin and then its name, to open it.
 3. Tap a campsite to see its details: rating, location, a map of where it is, services and price.
    - **Directions** opens Google Maps with a route to the campsite.
    - **Open in Google Maps** shows its pin there.
@@ -67,15 +68,16 @@ From the `Project_halfway` folder:
 
 ### Manual testing
 1. Use an emulator with a **Google Play** system image, or a real phone, and a build with a working Maps key.
-2. **As an owner:** create an account, register 2–3 campsites with map pins, and create a lottery whose registration period includes today. For locations, try:
+2. **For Map view on an emulator:** set a location in **Extended controls > Location**, for example Banff below. The default is in California.
+3. **As an owner:** create an account, register 2–3 campsites with map pins, and create a lottery whose registration period includes today. For locations, try:
    - Jasper: 52.8507, -118.0770
    - Waterton: 49.0491, -113.9089
    - Banff: 51.1913, -115.5367
-3. **As an entrant:**
+4. **As an entrant:**
    - search and filter for those campsites;
    - open one and check the map and Directions;
    - join and leave the lottery.
-4. **Back as the owner:** open **View waitlist and winners** to see the entrant who joined.
+5. **Back as the owner:** open **View waitlist and winners** to see the entrant who joined.
 
 Each sign-up needs a new email address, because Firebase refuses duplicates.
 

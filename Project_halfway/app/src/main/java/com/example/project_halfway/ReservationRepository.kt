@@ -356,6 +356,42 @@ object ReservationRepository {
             }
     }
 
+    /**
+     * Checks if an entrant has at least one past reservation at a given campsite.
+     *
+     * @param entrantId the entrant's user id
+     * @param campsiteId the campsite id
+     * @param today today's date as YYYY-MM-DD
+     * @param onResult called with true if a past reservation exists, false otherwise
+     */
+    fun hasPastReservation(
+        entrantId: String,
+        campsiteId: String,
+        today: String = java.time.LocalDate.now().toString(),
+        onResult: (Boolean) -> Unit
+    ) {
+        reservations()
+            .whereEqualTo("entrantId", entrantId)
+            .whereEqualTo("campsiteId", campsiteId)
+            .get()
+            .addOnSuccessListener { result ->
+                val hasPast = result.documents.any { doc ->
+                    val data = doc.data
+                    if (data != null) {
+                        val reservation = Reservation.fromMap(doc.id, data)
+                        reservation.isPast(today)
+                    } else {
+                        false
+                    }
+                }
+                onResult(hasPast)
+            }
+            .addOnFailureListener {
+                println("Failed to check past reservations: ${it.message}")
+                onResult(false)
+            }
+    }
+
 
 
     // ---------- Owner side (US 02.06.01, 02.07.01, 02.07.02, 02.07.03) ----------

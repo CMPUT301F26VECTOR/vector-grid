@@ -11,6 +11,17 @@
     <!-- Parneet: lets the app show phone pop-ups on Android 13+ (US 01.03.01, 01.03.02) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The map of nearby campsites asks for the entrant's location (WOW factor: Map view).
+         Approximate is enough, and phones without it can still install the app. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+
     <!-- Scanning a campsite's QR code asks for the camera (US 02.02.01). The camera is
          optional, so phones without one can still install the app and import an image. -->
     <uses-permission android:name="android.permission.CAMERA" />

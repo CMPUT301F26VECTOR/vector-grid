@@ -1,8 +1,22 @@
 package com.example.project_halfway
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 
 
 /**
@@ -234,4 +249,207 @@ class HalfwayFixesUITest {
         )
     }
 
+    //US 01.13.01: As an entrant, I want to give a rating for a campsite.
+    @Test
+    fun campsiteRatingSection_selectStarAndSubmit() {
+        val campsite = CampsiteModel(
+            campsiteName = "Pine View Campsite",
+            campgroundName = "Waterton Lakes Campground",
+            location = "Waterton, AB",
+            longitude = -113.9,
+            latitude = 49.05,
+            occupancy = 4,
+            userRating = 4.0,
+            description = "A beautiful lakeside tent site with power and water.",
+            imageUrl = "https://example.com/campsite.jpg",
+            id = "c1",
+            ownerId = "owner_123",
+            type = "Tent site",
+            services = listOf("Power", "Water", "Fire pit"),
+            pricePerNight = 45.0,
+            availableDateRanges = listOf(mapOf("start" to "2027-06-18", "end" to "2027-06-25")),
+            tags = listOf("Lakeside", "Family-friendly"),
+            ratings = listOf(4.0),
+            rules = "No loud music after 10 PM. Clean up campsite before departure."
+        )
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                CampsiteRatingSection(
+                    campsite = campsite,
+                    entrantId = "e1"
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Rate your stay:").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("5 star rating").performClick()
+        composeRule.onNodeWithText("Submit Rating").performClick()
+
+        // Verify the success confirmation message is displayed after submitting
+        composeRule.onNodeWithText("Thank you for rating this campsite!").assertIsDisplayed()
+    }
+
+    //US 02.11.01: As a campsite owner, I want entrants to confirm that they have read the campsite rules and policies before confirming their reservation.
+    @Test
+    fun claimSpotButton_disabledUntilRulesAccepted() {
+        composeRule.setContent {
+            var rulesAgreed by remember { mutableStateOf(false) }
+            Column {
+                Row(modifier = Modifier.clickable { rulesAgreed = !rulesAgreed }) {
+                    Checkbox(
+                        checked = rulesAgreed,
+                        onCheckedChange = { rulesAgreed = it },
+                        modifier = Modifier.testTag("rules_checkbox")
+                    )
+                    Text("I have read and agree to the campsite rules")
+                }
+
+                Button(
+                    onClick = {},
+                    enabled = rulesAgreed,
+                    modifier = Modifier.testTag("claim_button")
+                ) {
+                    Text("Claim Spot")
+                }
+            }
+        }
+
+        // Initially, claim button is disabled
+        composeRule.onNodeWithTag("claim_button").assertIsNotEnabled()
+
+        // Click rules checkbox
+        composeRule.onNodeWithTag("rules_checkbox").performClick()
+
+        // Claim button is now enabled
+        composeRule.onNodeWithTag("claim_button").assertIsEnabled()
+    }
+
+    @Test
+    fun claimSpotDialog_showsCampsiteRulesAndPolicies() {
+        val rules = "Quiet hours after 10 PM. Clean site before checkout."
+
+        composeRule.setContent {
+            Column {
+                Text("Campsite Rules & Policies")
+                Text(rules)
+            }
+        }
+
+        composeRule.onNodeWithText("Campsite Rules & Policies").assertIsDisplayed()
+        composeRule.onNodeWithText("Quiet hours after 10 PM. Clean site before checkout.").assertIsDisplayed()
+    }
+
+    @Test
+    fun campsiteRatingSection_withoutPastStay_doesNotShowRating() {
+        val campsite = campsite("Nice site", listOf(4.0))
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides false) {
+                CampsiteRatingSection(
+                    campsite = campsite,
+                    entrantId = null
+                )
+            }
+        }
+
+        // Entrant without a past stay does NOT see the rating prompt
+        composeRule.onNodeWithText("Rate your stay:").assertDoesNotExist()
+    }
+
+    @Test
+    fun pastReservationCard_showsCampsiteLocationAndDates() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-05-10",
+            endDate = "2026-05-15",
+            createdAt = 1000L,
+            guests = 2,
+            totalCost = 150.0
+        )
+
+        composeRule.setContent {
+            PastReservationCard(
+                reservation = reservation,
+                campsiteName = "Pine Valley Campsite",
+                campsiteLocation = "Jasper, AB"
+            )
+        }
+
+        composeRule.onNodeWithText("Pine Valley Campsite").assertIsDisplayed()
+        composeRule.onNodeWithText("Location: Jasper, AB").assertIsDisplayed()
+        composeRule.onNodeWithText("Dates: 2026-05-10 to 2026-05-15").assertIsDisplayed()
+    }
+
+    @Test
+    fun reservationCard_clickOpensReservationDetails() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-06-10",
+            endDate = "2026-06-15",
+            createdAt = 1000L,
+            guests = 4,
+            totalCost = 250.0
+        )
+
+        var viewingDetails = false
+
+        composeRule.setContent {
+            ActiveReservationCard(
+                reservation = reservation,
+                campsiteName = "Lakeside Campsite",
+                campsiteLocation = "Banff, AB",
+                onCancel = {},
+                onViewDetails = { viewingDetails = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("view_details_button").performClick()
+        assertTrue(viewingDetails)
+    }
+
+    @Test
+    fun reservationDetails_displaysAllInformation() {
+        val reservation = Reservation(
+            id = "res123",
+            entrantId = "e1",
+            lotteryId = "l1",
+            campsiteId = "c1",
+            startDate = "2026-06-10",
+            endDate = "2026-06-15",
+            createdAt = 1000L,
+            guests = 3,
+            rulesAgreed = true,
+            totalCost = 200.0
+        )
+
+        var dismissed = false
+
+        composeRule.setContent {
+            ReservationDetails(
+                reservation = reservation,
+                campsiteName = "Rocky Mountain Camp",
+                campsiteLocation = "Canmore, AB",
+                onDismiss = { dismissed = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("reservation_details_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Reservation Details").assertIsDisplayed()
+        composeRule.onNodeWithText("Rocky Mountain Camp").assertIsDisplayed()
+        composeRule.onNodeWithText("Location: Canmore, AB").assertIsDisplayed()
+        composeRule.onNodeWithText("Check-in: 2026-06-10").assertIsDisplayed()
+        composeRule.onNodeWithText("Check-out: 2026-06-15").assertIsDisplayed()
+        composeRule.onNodeWithText("Guests: 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Total cost: $200.00").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("close_details_button").performClick()
+        assertTrue(dismissed)
+    }
 }

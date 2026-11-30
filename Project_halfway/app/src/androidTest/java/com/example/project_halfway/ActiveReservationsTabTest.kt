@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,7 +18,7 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 
 /**
- * UI tests for the entrant's reservation list (US 01.06.01) and cancelling from
+ * UI tests for the entrant's reservation list (US 01.06.01, 01.06.02) and cancelling from
  * it (US 01.07.01). Loading and cancelling are replaced, so no Firestore is used.
  */
 @RunWith(AndroidJUnit4::class)
@@ -56,7 +57,7 @@ class ActiveReservationsTabTest {
         }
     }
 
-    private fun pressCancelOnCard() = composeRule.onNodeWithText("Cancel reservation").performClick()
+    private fun pressCancelOnCard() = composeRule.onNodeWithText("Cancel").performClick()
 
     private fun confirm() =
         composeRule.onNode(hasText("Cancel reservation") and hasAnyAncestor(isDialog())).performClick()
@@ -72,7 +73,7 @@ class ActiveReservationsTabTest {
     }
 
     @Test
-    fun pastCancelledAndRejectedStays_areLeftOut() {
+    fun pastStaysAreListedApart_andCalledOffOnesAreLeftOut() {
         show(
             listOf(
                 reservation("past", -9, -1),
@@ -81,6 +82,19 @@ class ActiveReservationsTabTest {
             )
         )
         composeRule.onNodeWithText("You have no active reservations").assertIsDisplayed()
+        composeRule.onNodeWithTag("active_reservation_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("past_reservation_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Dates: ${today.minusDays(9)} to ${today.minusDays(1)}").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReservationOpensItsDetails() {
+        show(listOf(reservation("r1", 5, 7)))
+        composeRule.onNodeWithTag("view_details_button").performClick()
+        composeRule.onNodeWithTag("reservation_details_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Check-in: ${today.plusDays(5)}").assertIsDisplayed()
+        composeRule.onNodeWithTag("close_details_button").performClick()
+        composeRule.onNodeWithTag("reservation_details_dialog").assertDoesNotExist()
     }
 
     @Test
@@ -93,6 +107,7 @@ class ActiveReservationsTabTest {
     fun noReservations_saysSo() {
         show(emptyList())
         composeRule.onNodeWithText("You have no active reservations").assertIsDisplayed()
+        composeRule.onNodeWithText("You have no past reservations").assertIsDisplayed()
     }
 
     @Test

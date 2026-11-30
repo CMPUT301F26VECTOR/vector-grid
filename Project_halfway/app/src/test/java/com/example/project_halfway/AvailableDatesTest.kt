@@ -114,6 +114,23 @@ class AvailableDatesTest {
     }
 
     @Test
+    fun rejectedReservationDoesNotBlockDates() {
+        val reservations = listOf(
+            reservation(
+                "2026-11-28",
+                "2026-11-30",
+                Reservation.STATUS_REJECTED
+            )
+        )
+
+        assertTrue(
+            isDateRangeAvailable(
+                "2026-11-28", "2026-11-30", reservations
+            )
+        )
+    }
+
+    @Test
     fun availabilityChangesAfterNewReservation() {
         val reservations = mutableListOf<Reservation>()
 
