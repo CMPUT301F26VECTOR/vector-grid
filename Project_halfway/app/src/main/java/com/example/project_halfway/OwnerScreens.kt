@@ -79,7 +79,7 @@ fun OwnerScreens(
 
     // Which owner screen is open: "home", "register", "mine", "details", "edit",
     // "waitlist", "createLottery", "lotteryCampsites", "reservations",
-    // "bookedDates", "editLottery" or "qr"
+    // "bookedDates", "editLottery", "qr" or "notifications"
     var screen by remember { mutableStateOf("home") }
 
     // The campsite the owner tapped in My Campsites (used by "details", "waitlist"

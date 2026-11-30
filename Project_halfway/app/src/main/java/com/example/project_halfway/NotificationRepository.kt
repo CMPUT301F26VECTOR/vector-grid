@@ -215,13 +215,14 @@ object NotificationRepository {
     }
 
     /**
-     * Loads the messages campsite owners sent to entrants (US 02.10.02).
+     * Loads the messages one campsite owner sent to entrants (US 02.10.02).
      * Owners' messages are saved in the "notification_logs" collection
      * (US 02.10.01), so each one is changed into an EntrantNotification
      * with type "ownerMessage".
      *
      * @param onResult gets the owner messages, newest first
      * @param onError gets an error message if loading failed
+     * @param ownerId the owner whose messages to load
      */
     fun getSentNotificationsForOwner(onResult: (List<EntrantNotification>) -> Unit,
                                      onError: (String) -> Unit, ownerId: String) {

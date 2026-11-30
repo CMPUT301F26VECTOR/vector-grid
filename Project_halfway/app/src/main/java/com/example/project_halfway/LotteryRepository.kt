@@ -411,6 +411,39 @@ object LotteryRepository {
     }
 
     /**
+     * Loads lotteries by id as the owner, so the owner's sent notifications can
+     * say which lottery each one went to (US 02.10.02).
+     *
+     * @param lotteryIds the lotteries to load; blank and repeated ids are skipped
+     * @param onResult gets lottery id to lottery once every lookup is back. A deleted
+     * lottery is null, and one that failed to load is left out.
+     */
+    fun getByIdsForOwner(lotteryIds: List<String>, onResult: (Map<String, Lottery?>) -> Unit) {
+        val ids = lotteryIds.filter { it.isNotBlank() }.distinct()
+        if (ids.isEmpty()) {
+            onResult(emptyMap())
+            return
+        }
+        val found = mutableMapOf<String, Lottery?>()
+        var answered = 0
+
+        for (id in ids) {
+            ownerLotteries().document(id).get()
+                .addOnSuccessListener { document ->
+                    val data = document.data
+                    found[id] = if (data == null) null else fromMap(document.id, data)
+                    answered++
+                    if (answered == ids.size) onResult(found)
+                }
+                .addOnFailureListener {
+                    println("Load lottery failed: ${it.message}")
+                    answered++
+                    if (answered == ids.size) onResult(found)
+                }
+        }
+    }
+
+    /**
      * Looks up entrants' names in the "Users" collection, for the owner's waitlist screen (US 02.09.01).
      *
      * Anyone without a name yet is shown as "Entrant" plus the start of their id.
