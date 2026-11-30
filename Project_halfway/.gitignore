@@ -15,3 +15,5 @@
 .cxx
 local.properties
 serviceAccountKey.json
+/app/.idea/
+/app/src/**/.idea/
