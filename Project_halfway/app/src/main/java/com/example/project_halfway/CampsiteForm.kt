@@ -20,7 +20,7 @@ import java.time.zone.ZoneRules
  * CampsiteImageUploader; the form only keeps the link it gives back.
  * canEdit makes sure an owner only edits their own campsites (US 02.01.03).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** the imageUrl field and canEdit
  * were implemented using Claude AI; Samarth tested them and checked that they work.

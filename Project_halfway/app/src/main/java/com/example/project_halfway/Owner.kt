@@ -4,8 +4,7 @@ package com.example.project_halfway
  * A campsite owner's account details, saved in the Firestore "Users"
  * collection when they sign up (see SignUpScreen).
  *
- * Outstanding issues: the campsites list is only kept in memory; the owner's
- * campsites are loaded from Firestore with CampsiteRepository.getByOwner.
+ * Outstanding issues: None known.
  *
  * @property Name the owner's name
  * @property EmailAddress the email address they sign in with

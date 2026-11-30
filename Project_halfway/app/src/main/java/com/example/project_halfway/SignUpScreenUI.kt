@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
  *   OpenAI ChatGPT on 2026-10-24. Prompt: "Provide the firebase syntax for
  *   creating a user and aslo how to add listeners"
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onSignUpSuccess called once the account and profile are saved
  * @param onBackClick called when the back arrow is pressed; null shows no arrow

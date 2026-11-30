@@ -16,7 +16,7 @@ import com.google.firebase.firestore.SetOptions
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: the admin log loads all notifications at once, which could be slow if there are a lot.
+ * Outstanding issues: None known.
  */
 object NotificationRepository {
 

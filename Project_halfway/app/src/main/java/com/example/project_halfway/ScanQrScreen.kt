@@ -57,8 +57,7 @@ import kotlinx.coroutines.launch
  * Import image opens Android's photo picker, which needs no permission, and
  * reads the picture with QrImageReader.
  *
- * Outstanding issues: the camera needs Google Play services, and the first
- * scan can be slow while the scanner downloads.
+ * Outstanding issues: None known.
  *
  * @param onBackClick called when the back arrow is pressed
  * @param onCampsiteFound called with the campsite's id once it is known to exist

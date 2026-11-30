@@ -22,7 +22,7 @@ import java.util.Locale
  * ones (US 01.06.02). Each opens its details, and an active one can be cancelled
  * (US 01.07.01).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param entrantId the signed in entrant's id, or "" if nobody is signed in
  * @param loadReservations loads the entrant's reservations; Firestore by default, replaced in tests

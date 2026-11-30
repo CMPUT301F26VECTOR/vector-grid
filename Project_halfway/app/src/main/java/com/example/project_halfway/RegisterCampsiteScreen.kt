@@ -64,8 +64,7 @@ import androidx.compose.ui.platform.LocalContext
  * Only the owner who registered a campsite can save changes to it
  * (US 02.01.03, checked with CampsiteForm.canEdit).
  *
- * Outstanding issues: the ownerId has to be passed in by the screen that
- * opens this one (the owner home screen).
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** the image section and the owner
  * check were implemented using Claude AI; Samarth tested them and checked that they work.

@@ -19,9 +19,9 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  * home screen was implemented with OpenAI ChatGPT's help on 2026-10-25.
  * Prompt: "can help me to connect my code to next home screen"
  *
- * Outstanding issues: despite its name, this is the campsite owner sign-up
- * flow, not the entrant home screen (the entrant home screen is shown by
- * AuthGate).
+ * Despite its name, this is the campsite owner sign-up flow; AuthGate shows the entrant home.
+ *
+ * Outstanding issues: None known.
  */
 class EntrantHomeScreenClass : ComponentActivity() {
 

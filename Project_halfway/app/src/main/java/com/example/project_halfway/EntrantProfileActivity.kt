@@ -14,7 +14,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  *
  * Used for US 01.07.03.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 class EntrantProfileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

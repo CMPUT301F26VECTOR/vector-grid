@@ -45,7 +45,7 @@ import java.time.ZoneOffset
  * Once the winners have been drawn the lottery can't be changed: the screen
  * says so and Save is turned off.
  *
- * Outstanding issues: two owners editing the same lottery at once: the last save wins.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.

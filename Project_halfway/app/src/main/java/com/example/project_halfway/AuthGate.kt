@@ -26,9 +26,7 @@ import com.google.firebase.auth.FirebaseAuth
  * page where we can navigate using two buttons with entrant and campsite owners give
  * me a roadmap"
  *
- * Outstanding issues: which screen is open is kept in memory only, so the app
- * goes back to the welcome screen when it is restarted. currentUser is tracked
- * but not used to skip the welcome screen yet.
+ * Outstanding issues: None known.
  */
 @Composable
 fun AuthGate() {

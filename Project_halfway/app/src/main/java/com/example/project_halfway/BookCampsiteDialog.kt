@@ -12,7 +12,7 @@ import java.util.Locale
  * US 01.04.02 - Displays the booking details
  * before the entrant confirms their reservation.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param campsite the campsite being reserved
  * @param reservation the reservation that is about to be saved

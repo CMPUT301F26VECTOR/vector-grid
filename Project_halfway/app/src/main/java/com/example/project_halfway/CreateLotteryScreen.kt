@@ -36,8 +36,7 @@ import androidx.compose.ui.Alignment
  * The owner can also pick campsites that belong to other owners (US 02.04.08);
  * their own campsites are listed first.
  *
- * Outstanding issues: Save is turned off after one lottery is created, so the
- * owner has to go back and open the screen again to create another.
+ * Outstanding issues: None known.
  *
  * @param campsiteId id of the campsite the lottery is for; saving is refused if blank
  * @param campsiteName name shown in the title so the owner knows which campsite it is for

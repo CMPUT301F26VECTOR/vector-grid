@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
  * entrant or a campsite owner with the admin's own account (US 03.11.01), in
  * the same green look as the entrant and owner homes.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onSignOut called when SIGN OUT is pressed
  * @param onUseAsEntrant called when Use App as Entrant is pressed

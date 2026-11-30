@@ -28,7 +28,7 @@ import coil3.compose.AsyncImage
  * The admin's list of every uploaded campsite and profile image, where one can
  * be deleted.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param toback called to return to the admin home
  * @param load loads every image, or gives an error; Firestore by default, replaced in tests

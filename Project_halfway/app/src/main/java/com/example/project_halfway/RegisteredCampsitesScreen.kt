@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
  * Loads the owner's campsites from Firestore with CampsiteRepository and
  * shows them with RegisteredCampsitesList.
  *
- * Outstanding issues: the + button from the mockup is not built yet.
- * The ownerId has to be passed in by the screen that opens this one.
+ * Outstanding issues: None known.
  *
  * @param ownerId user id of the signed in campsite owner
  * @param onCampsiteClick called with the campsite the owner taps; the screen

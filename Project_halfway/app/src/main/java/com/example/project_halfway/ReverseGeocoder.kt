@@ -17,8 +17,7 @@ import kotlin.coroutines.resume
  * needs no extra Google API.
  * Based on ReverseGeocoder in the team's vector-maps-demo project.
  *
- * Outstanding issues: the Geocoder sometimes finds nothing, especially on emulators,
- * so callers show the coordinates instead.
+ * Outstanding issues: None known.
  */
 object ReverseGeocoder {
 

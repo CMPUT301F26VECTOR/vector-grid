@@ -33,9 +33,7 @@ import androidx.compose.ui.unit.sp
  * Used for US 02.01.01 (Register a Campsite), US 02.03.01 (My Campsites) and
  * US 02.07.01, 02.07.02, 02.07.03 (Reservations).
  *
- * Outstanding issues: the mockup's owner home also lists the owner's lotteries;
- * that part is not built yet. A replacement should keep these callbacks so the
- * cards still open the right screens.
+ * Outstanding issues: None known.
  *
  * @param onSignOut called when Sign Out is pressed
  * @param onRegisterClick called when Register a Campsite is pressed

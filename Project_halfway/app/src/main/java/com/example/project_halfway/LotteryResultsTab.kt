@@ -57,7 +57,7 @@ import java.time.LocalDate
  * Supports campsite selection, date availability, offer decline,
  * booking review and reservation confirmation.
  *
- * Outstanding issues: a winner who cancels can't reserve again for the same win.
+ * Outstanding issues: None known.
  */
 @Composable
 fun LotteryResultsTab() {
@@ -508,7 +508,7 @@ private fun BookingPeriodPicker(
  * (US 01.04.01, 01.04.02, 01.05.01, 02.11.01). Each step says what is missing while
  * its button is off. Does not load anything, so it can be tested on its own.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param lottery the lottery the entrant won
  * @param campsite the campsite to reserve

@@ -4,7 +4,7 @@ package com.example.project_halfway
  * One uploaded image on the admin's image list (US 03.03.01, 03.06.01), and where
  * the link to it is saved.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @property documentId the campsite's or profile's Firestore id
  * @property imageURL the image's download link

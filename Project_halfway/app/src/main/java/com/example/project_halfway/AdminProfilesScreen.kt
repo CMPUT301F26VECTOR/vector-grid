@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
  * Admin screen that lists every profile with its role; pressing one opens its
  * details (US 03.05.01). Removing is on the entrant and owner lists.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param toback called to return to the admin home
  * @param listen follows the list and gives back what stops it; Firestore by default, replaced in tests

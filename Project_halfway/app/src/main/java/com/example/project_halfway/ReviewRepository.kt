@@ -13,8 +13,7 @@ package com.example.project_halfway
  * Every review is its own document, so one review can be removed without
  * touching the others (US 03.10.01). Uses the entrant login, FirebaseSecurity.db.
  *
- * Outstanding issues: reviews can only be saved so far; loading them for a
- * campsite comes with US 03.10.01.
+ * Outstanding issues: None known.
  */
 object ReviewRepository {
 

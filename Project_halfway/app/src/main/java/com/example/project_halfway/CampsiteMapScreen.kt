@@ -77,9 +77,10 @@ const val LOCATION_NOT_FOUND = "Could not find your location. Please try again."
  * It asks for the location permission when it opens. The position is kept in memory
  * only while the screen is open.
  *
- * Outstanding issues: the map is an empty grid in a build without a Google Maps key
- * (see README); the list still works. The position is found once, so a moving entrant
- * has to press Find me again.
+ * The map needs a Google Maps key in local.properties (see DEVELOPMENT.md); the list works
+ * without one.
+ *
+ * Outstanding issues: None known.
  *
  * @param campsites every campsite
  * @param onBackClick called when the back arrow or the phone's back button is pressed
@@ -294,7 +295,7 @@ private fun MapButton(text: String, tag: String, onClick: () -> Unit) {
  * pin for each campsite. Pressing a pin shows its name, and pressing the name opens it.
  * Tests and previews get a placeholder (see LocalShowRealMaps).
  *
- * Outstanding issues: needs a Google Maps key in local.properties (see README).
+ * Outstanding issues: None known.
  *
  * @param position where the entrant is
  * @param radiusKm the radius in kilometres

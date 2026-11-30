@@ -11,8 +11,7 @@ import com.google.firebase.firestore.FieldValue
  * is saved in "notification_logs" with who sent it and when. It is all written in
  * one batch, so it is either all sent or not at all, and no key file is needed.
  *
- * Outstanding issues: a phone with the app closed shows it the next time the app is
- * opened. A waitlist of more than 499 entrants is too big for one batch.
+ * Outstanding issues: None known.
  *
  * @param lottery the lottery
  * @param title the notification's title

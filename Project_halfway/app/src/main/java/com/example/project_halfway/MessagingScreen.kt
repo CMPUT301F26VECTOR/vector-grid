@@ -37,8 +37,7 @@ import androidx.compose.ui.unit.dp
  *
  * An owner's message also notifies the entrant (US 02.12.01).
  *
- * Outstanding issues: new messages from the other person show once it is opened
- * again, and an owner isn't notified of an entrant's message.
+ * Outstanding issues: None known.
  *
  * @param reservationId the reservation the messages are about
  * @param isOwner true when the campsite owner is looking

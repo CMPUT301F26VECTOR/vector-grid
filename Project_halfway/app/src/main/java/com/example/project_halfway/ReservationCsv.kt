@@ -14,7 +14,7 @@ package com.example.project_halfway
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object ReservationCsv {
 

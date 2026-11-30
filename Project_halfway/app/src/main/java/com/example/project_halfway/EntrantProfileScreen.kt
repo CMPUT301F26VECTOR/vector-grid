@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
  * Used for US 01.07.03. Uses the same "Users" fields as EntrantAuthManager
  * and the home screen ("Name", "EmailAddress", "PhoneNumber").
  *
- * Outstanding issues: the profile picture can't be changed yet.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *

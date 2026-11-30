@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
  * 3. A teammate signed in as the admin, off-screen: Lotteries > Draw now > Draw.
  * 4. The winner opens My Reservations & Entries > Lottery to reserve dates.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param toback called to return to the admin home
  * @param load loads the lotteries and campsite names; Firestore by default, replaced in tests

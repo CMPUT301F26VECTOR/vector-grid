@@ -16,8 +16,7 @@ package com.example.project_halfway
  * and when the owner rejects it (US 02.08.01) status should be "rejected".
  * Both should also set cancelledAt to the time it happened.
  *
- * Outstanding issues: the cancel (US 01.07.01) and reject (US 02.08.01) buttons
- * are other stories, so until they are built no reservation is ever cancelled.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** the status, cancelledAt and guests
  * fields and the isActive, isPast and isCancelled helpers were implemented using

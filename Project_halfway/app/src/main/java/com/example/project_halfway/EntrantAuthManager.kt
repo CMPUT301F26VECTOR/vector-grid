@@ -23,7 +23,7 @@ import com.google.firebase.messaging.FirebaseMessaging
  * create anonymous account and ensure profile functions with the code I have
  * already written for them"
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object EntrantAuthManager {
 

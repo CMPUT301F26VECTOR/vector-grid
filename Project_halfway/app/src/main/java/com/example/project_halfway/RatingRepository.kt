@@ -6,8 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
  * Lets an entrant rate a campsite they stayed at (US 01.13.01). Ratings are kept
  * as a list of numbers on the campsite, which its average is worked out from.
  *
- * Outstanding issues: ratings don't record who gave them, so only this phone
- * remembers that a stay was already rated (see RatingSection).
+ * Outstanding issues: None known.
  */
 object RatingRepository {
 

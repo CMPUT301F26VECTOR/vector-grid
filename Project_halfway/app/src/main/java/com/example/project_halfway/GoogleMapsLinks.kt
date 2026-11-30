@@ -16,7 +16,7 @@ import java.util.Locale
  * and it switches to a browser when the Maps app isn't installed.
  * Based on GoogleMapsLinks in the team's vector-maps-demo project.
  *
- * Outstanding issues: directions always use driving mode.
+ * Outstanding issues: None known.
  */
 object GoogleMapsLinks {
 

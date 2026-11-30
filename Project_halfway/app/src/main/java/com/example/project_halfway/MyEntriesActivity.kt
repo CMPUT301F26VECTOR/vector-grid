@@ -13,7 +13,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  *
  * Used for US 01.02.01 and US 01.02.02.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.

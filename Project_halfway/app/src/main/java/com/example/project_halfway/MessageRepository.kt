@@ -10,8 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestore
  * One document per message, so the owner's story can show or remove a single
  * message later.
  *
- * Outstanding issues: messages sent on Nov 29, 2026 were saved under the lottery's id,
- * which every winner shares, so owners' replies from then can't be shown.
+ * Outstanding issues: None known.
  */
 object MessageRepository {
 

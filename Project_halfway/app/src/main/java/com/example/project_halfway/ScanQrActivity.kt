@@ -11,7 +11,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  * Shows ScanQrScreen in its own screen, opened from the entrant home, and
  * opens CampsiteDetailsActivity for the scanned campsite (US 02.02.01, US 01.12.01).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 class ScanQrActivity : ComponentActivity() {
 

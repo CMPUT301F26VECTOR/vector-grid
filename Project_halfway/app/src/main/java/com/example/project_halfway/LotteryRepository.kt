@@ -43,8 +43,8 @@ import com.google.firebase.firestore.Filter
  * - forceDraw: when an admin presses Draw now on AdminLotteriesScreen
  * All three use the same random draw, records and notifications, in a transaction.
  *
- * Outstanding issues: lotteries can't be deleted yet, and there is no server
- * timer, so a due draw waits until its owner or an admin opens the app.
+ * Outstanding issues: there is no server timer, so a due draw waits until its owner or an admin
+ * opens the app.
  *
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.

@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 /**
  * One entrant on the admin's list, with a delete button that asks first.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param currentrant the entrant to show
  * @param onDelete called once the admin confirms

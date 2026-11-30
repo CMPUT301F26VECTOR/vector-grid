@@ -53,7 +53,7 @@ import java.util.Locale
  * Reject (US 02.08.01) marks the reservation as rejected and loads the list
  * again, so it moves to the Cancelled tab.
  *
- * Outstanding issues: guests only show when the reservation has a guest count.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.

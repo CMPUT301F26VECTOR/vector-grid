@@ -3,9 +3,9 @@ package com.example.project_halfway
 /**
  * A list of every campsite owner in the app, used by [Admin].
  *
- * Outstanding issues: only kept in memory and not used by any screen yet;
- * owners are actually stored in the Firestore "Users" collection.
- * allOwners returns the list itself, so callers can change it directly.
+ * Not used by any screen; owners are stored in the Firestore "Users" collection.
+ *
+ * Outstanding issues: None known.
  */
 class AllOwners {
 

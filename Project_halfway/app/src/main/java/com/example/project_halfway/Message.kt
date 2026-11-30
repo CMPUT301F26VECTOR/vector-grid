@@ -14,7 +14,7 @@ import java.time.Instant
  * document per message. The owner is found through the campsite, so no owner id
  * is stored here.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @property id the Firestore document id, or "" before it is saved
  * @property reservationId the reservation the message is about

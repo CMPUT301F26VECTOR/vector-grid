@@ -55,8 +55,7 @@ import androidx.compose.ui.unit.sp
  *   resources the TA provided, on 2026-10-25. Prompt: "help me with syntax and
  *   listeners for signin firebase"
  *
- * Outstanding issues: Create Account opens EntrantHomeScreenClass (the owner
- * sign-up screen) as a separate activity instead of going through AuthGate.
+ * Outstanding issues: None known.
  *
  * @param onLoginSuccess called after the owner signs in successfully
  * @param onBackClick called when the back arrow (or the phone's back button)

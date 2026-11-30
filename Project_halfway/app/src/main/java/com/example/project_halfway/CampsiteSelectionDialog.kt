@@ -17,7 +17,7 @@ import java.util.Locale
  * US 01.04.02 - Allows a lottery winner to view
  * all campsites and select one to check availability.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param campsiteIds the lottery's campsites
  * @param onSelect called with the chosen campsite's id

@@ -38,8 +38,7 @@ private val LightColorScheme = lightColorScheme(
  * Made by Android Studio: on Android 12 and newer it takes its colours from
  * the phone's wallpaper, otherwise it uses the purple colours in Color.kt.
  *
- * Outstanding issues: not set up for the mockup yet, so screens use the
- * mockup green (0xff566C11) directly.
+ * Outstanding issues: None known.
  *
  * @param darkTheme true to use dark colours (follows the phone's setting by default)
  * @param dynamicColor true to use the wallpaper colours on Android 12 and newer

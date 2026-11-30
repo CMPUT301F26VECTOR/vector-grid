@@ -51,7 +51,7 @@ private val EntriesGreen = Color(0xFF566C11)
  *
  * The Reservations tab (ActiveReservationsTab) shows the active and past reservations.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *

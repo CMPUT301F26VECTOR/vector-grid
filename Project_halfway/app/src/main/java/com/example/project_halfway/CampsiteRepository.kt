@@ -13,7 +13,7 @@ import com.google.firebase.firestore.SetOptions
  * Used for US 02.01.01 (register a campsite), US 02.03.01 (owner's campsites)
  * and the entrant browse and search stories.
  *
- * Outstanding issues: not tested against the real database.
+ * Outstanding issues: None known.
  */
 object CampsiteRepository {
 

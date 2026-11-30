@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
  * **AI assistance (Varun Talwar):** OpenAI ChatGPT was used for the button click
  * handling on 2026-10-24. Prompt: "how can improve my code to have click"
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onEntrantClick called when Entrant is pressed (signs in with the device)
  * @param onOwnerClick called when Campsite Owner is pressed (opens the owner login)

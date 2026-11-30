@@ -29,9 +29,8 @@ import androidx.compose.ui.unit.dp
 // Campsites that belong to another owner are labelled and can't be removed by
 // this owner (US 02.04.08).
 //
-// Outstanding issues: shows the campsite's newest lottery only. If saving a
-// removal fails, the owner has to leave the screen and open it again. The
-// "only your own campsite" rule is only enforced in the app, not in Firestore.
+// Outstanding issues: the "only your own campsite" rule is only enforced in the app, not in
+// Firestore.
 /**
  * Loads the newest lottery for a campsite and the names of its campsites, and
  * lets the owner remove one before registration opens (US 02.04.02).

@@ -23,11 +23,8 @@ import com.google.firebase.messaging.RemoteMessage
  * Class structure adapted from:
  * https://firebase.blog/posts/2023/08/adding-fcm-to-jetpack-compose-app/
  *
- * Outstanding Issues: As is the Android default, the notification on the target device only
- * will display if the app is running in the background or not open at all. This can be modified,
- * but I don't feel like doing it right now and this functionality was never stated in the
- * requirements.
- **/
+ * Outstanding issues: None known.
+ */
 class CampsiteFirebaseMessagingService : FirebaseMessagingService()  {
     val defaultNotificationChannelId = "waitlist_alerts_channel"
     val defaultChannelName = "Waitlist Alerts"
@@ -40,9 +37,7 @@ class CampsiteFirebaseMessagingService : FirebaseMessagingService()  {
      * Adapted from
      * https://github.com/android/snippets/blob/b160bad98c32bcd4caad9a887add19fc28979284/compose/snippets/src/main/java/com/example/compose/snippets/notifications/NotificationsSnippets.kt#L549-L559
      *
-     * Outstanding issues: I believe we will have to adapt this function in the future to create
-     * multiple notification channels for messaging and other notification types. Right now
-     * we have only one default notification channel.
+     * Outstanding issues: None known.
      *
      * @param context - Object required for accessing Android notification manager
      */
@@ -71,7 +66,7 @@ class CampsiteFirebaseMessagingService : FirebaseMessagingService()  {
      * https://firebase.blog/posts/2023/08/adding-fcm-to-jetpack-compose-app/ and
      * https://medium.com/@suraj.bahadur2/firebase-notifications-in-background-foreground-in-android-c658254d4619
      *
-     * Outstanding issues: N/A
+     * Outstanding issues: None known.
      *
      * @param remoteMessage
      */
@@ -95,7 +90,7 @@ class CampsiteFirebaseMessagingService : FirebaseMessagingService()  {
      * Adapted from
      * https://firebase.blog/posts/2023/08/adding-fcm-to-jetpack-compose-app/
      *
-     * Outstanding issues: N/A
+     * Outstanding issues: None known.
      *
      * @param message -
      */

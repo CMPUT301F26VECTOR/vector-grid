@@ -34,10 +34,11 @@ enum class AdminCheck {
  * unchanged with the admin's own user id. It is only on between startActing
  * and stopActing, and the phone's own entrant login is never touched.
  *
- * Outstanding issues: the app never creates an admin, so role "admin" has to
- * be set on the account's "Users" document in the Firebase console. The check
- * runs on the phone, so the Firestore security rules must enforce the role
- * too. actingAsUser is kept in memory only; restarting the app turns it off.
+ * An admin is made by setting role "admin" on the account's "Users" document in the Firebase
+ * console.
+ *
+ * Outstanding issues: the check runs on the phone, so the Firestore security rules must enforce
+ * the role too.
  */
 object AdminAccess {
 

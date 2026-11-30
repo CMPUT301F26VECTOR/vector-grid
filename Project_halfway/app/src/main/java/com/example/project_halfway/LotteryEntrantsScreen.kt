@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
  * looks up the entrants' names and shows them. Opened from the owner's
  * campsite details (View waitlist and winners).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param campsiteId id of the owner's campsite
  */

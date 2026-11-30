@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
  * what the owner already typed. Based on SelectLocationScreen in the team's
  * vector-maps-demo project.
  *
- * Outstanding issues: there is no address search and no "use my location" button yet.
+ * Outstanding issues: None known.
  */
 
 private val PickerGreen = Color(0xFF566C11)

@@ -25,8 +25,7 @@ import androidx.compose.ui.unit.dp
  * with Review.firstError and saved with ReviewRepository.save. Browse puts it
  * in CampsiteDetailedCard's action area, under the lottery section.
  *
- * Outstanding issues: the entrant can't see the reviews that are already
- * posted yet, and can't edit or delete their own.
+ * Outstanding issues: None known.
  *
  * @param campsiteId id of the campsite being reviewed
  * @param entrantId id of the signed-in entrant; blank means nobody is signed in

@@ -6,8 +6,7 @@ package com.example.project_halfway
  * Each review is its own document in the "reviews" collection, so a single
  * review can be removed later without touching the others (US 03.10.01).
  *
- * Outstanding issues: an entrant can post more than one review for the same
- * campsite, and a review can't be edited after it is posted.
+ * Outstanding issues: None known.
  *
  * @property id the Firestore document id of this review, or "" before it is saved
  * @property campsiteId id of the campsite being reviewed

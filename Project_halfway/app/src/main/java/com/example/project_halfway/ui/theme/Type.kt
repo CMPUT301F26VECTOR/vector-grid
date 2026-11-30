@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
  * The app's text styles, used by Project_halfwayTheme. Only bodyLarge is
  * changed; every other style is the Material 3 default (Android Studio template).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 val Typography = Typography(
     bodyLarge = TextStyle(

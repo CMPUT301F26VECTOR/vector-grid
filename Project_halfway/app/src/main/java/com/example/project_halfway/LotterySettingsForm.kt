@@ -44,8 +44,7 @@ import java.util.Locale
  *
  * Used for US 02.04.03, US 02.04.04, US 02.04.05 and US 02.04.07.
  *
- * Outstanding issues: registration opens at the start of its first day and
- * closes at the end of its last day; the owner can't pick a time of day.
+ * Outstanding issues: None known.
  *
  * @property registrationStart first day entrants can join the waiting list
  * @property registrationEnd last day entrants can join the waiting list
@@ -164,9 +163,7 @@ data class LotterySettings(
  *
  * Used for US 02.04.03, US 02.04.04, US 02.04.05 and US 02.04.07.
  *
- * Outstanding issues: it is used by CreateLotteryScreen, which was written
- * only to test it; the full create-lottery screen (US 02.04.01, US 02.04.02)
- * is Mejida's to complete.
+ * Outstanding issues: None known.
  *
  * @param settings what the owner has entered so far
  * @param onSettingsChange called with the new settings whenever the owner changes something

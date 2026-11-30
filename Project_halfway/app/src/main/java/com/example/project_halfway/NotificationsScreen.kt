@@ -57,7 +57,8 @@ import java.util.Locale
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: turning notifications off only stops the pop-ups. The list still shows here so the entrant doesn't miss a lottery win.
+ * Outstanding issues: turning notifications off only stops the pop-ups; they are still listed
+ * here.
  *
  * @param onBackClick called when the back arrow is pressed
  */

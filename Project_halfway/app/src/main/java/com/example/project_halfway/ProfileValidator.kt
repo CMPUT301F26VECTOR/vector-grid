@@ -13,7 +13,7 @@ package com.example.project_halfway
  *
  * Used for US 01.07.03 (update name, email and phone number).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *

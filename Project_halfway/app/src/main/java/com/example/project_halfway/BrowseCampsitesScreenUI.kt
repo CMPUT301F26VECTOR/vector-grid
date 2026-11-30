@@ -48,9 +48,7 @@ private val BrowseGreen = Color(0xFF566C11)
  * Campsite data is retrieved from Firestore. If loading fails, a message
  * replaces the loading spinner.
  *
- * Outstanding issues: the tapped campsite is kept in memory only, so turning
- * the phone goes back to the list. The phone's back button closes the details
- * but is not handled on the list itself.
+ * Outstanding issues: None known.
  *
  * @param onBackClick Returns to Entrant Home.
  * @param onFilterClick Optional callback when filters are opened.

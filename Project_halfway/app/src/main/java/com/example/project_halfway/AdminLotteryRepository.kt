@@ -4,7 +4,7 @@ package com.example.project_halfway
  * Lets the admin load every lottery and draw one now (US 02.05.01). Uses the
  * admin session, FirebaseSecurity.adminDB, like the rest of the admin code.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object AdminLotteryRepository {
 

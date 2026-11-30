@@ -17,7 +17,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 class NotificationsActivity : ComponentActivity() {
 

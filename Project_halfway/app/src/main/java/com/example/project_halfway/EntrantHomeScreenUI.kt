@@ -95,7 +95,7 @@ import com.google.firebase.auth.FirebaseAuth
  * details reload whenever the home comes back into view, so edits made on
  * that page show here straight away.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onExit called when SIGNOUT is pressed
  * @param onBrowseClick called when the Browse Campsites card is pressed
@@ -471,7 +471,7 @@ private fun DetailLine(label: String, value: String) {
  * The entrant's profile picture, with buttons to add, change or remove it
  * (US 01.08.02). Pictures are kept in Storage and the link is saved in "Users".
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param uid the signed in entrant's id
  */

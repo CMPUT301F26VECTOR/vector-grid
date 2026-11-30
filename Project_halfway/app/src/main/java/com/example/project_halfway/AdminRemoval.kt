@@ -5,7 +5,7 @@ package com.example.project_halfway
  * 03.07.01). It has no Firestore code, so it is unit tested; AdminRepository saves
  * what it says.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object AdminRemoval {
 

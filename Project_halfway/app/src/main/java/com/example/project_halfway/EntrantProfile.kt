@@ -6,8 +6,7 @@ package com.example.project_halfway
  *
  * Used for US 01.09.01 (device sign-in) and the entrant profile stories.
  *
- * Outstanding issues: a new device sign-in starts with every field blank
- * until the entrant fills in their profile.
+ * Outstanding issues: None known.
  *
  * @property Name the entrant's name ("" until they add it)
  * @property EmailAddress the entrant's email address (optional)

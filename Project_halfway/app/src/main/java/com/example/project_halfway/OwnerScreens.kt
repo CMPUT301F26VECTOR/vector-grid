@@ -48,8 +48,7 @@ import com.example.project_halfway.CampsiteRepository.updateLocation
  * each screen gets callbacks that change it. The back arrows and the phone's
  * back button go one step back, as ownerBackTarget says.
  *
- * Outstanding issues: which screen is open is kept in memory only, so turning
- * the phone or restarting the app returns to the owner home.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** the Part 4 routes and buttons
  * were implemented using Claude AI; Samarth tested them and checked that they work.

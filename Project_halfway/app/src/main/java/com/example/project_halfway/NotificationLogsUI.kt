@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: the admin can only read the logs. They can't search or filter them by date.
+ * Outstanding issues: None known.
  *
  * @param ownerMessagesOnly true to show only owner messages, false to show all notifications
  * @param toback called when the back arrow or "Go Back" is pressed

@@ -23,7 +23,7 @@ import java.util.Locale
  * The admin logs turn both into this class too, with type "ownerMessage"
  * (see NotificationRepository).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @property id the Firestore document id ("" if not saved yet)
  * @property entrantId the entrant who gets the notification
@@ -251,7 +251,7 @@ data class EntrantNotification(
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object NotificationHelper {
 

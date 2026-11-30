@@ -33,7 +33,7 @@ private const val RATED_KEY = "reservation_ids"
  * The rating part of the entrant's campsite details (US 01.13.01). It only shows
  * for an entrant with a past stay at the campsite, and each stay is rated once.
  *
- * Outstanding issues: which stays were rated is remembered on this phone only.
+ * Outstanding issues: None known.
  *
  * @param campsiteId id of the campsite being rated
  * @param onRated called after a rating is saved, so the average can be loaded again

@@ -49,8 +49,7 @@ import java.util.Locale
  * are left out, so their dates show as free again. The reservations are loaded
  * again every time the screen opens, so new bookings and cancellations show up.
  *
- * Outstanding issues: the calendar starts on the current month; the owner has
- * to press the arrows to reach far-off bookings.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.

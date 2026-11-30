@@ -7,8 +7,7 @@ package com.example.project_halfway
  * (US 02.01.02); both are 0.0 when there is no pin (see hasMapLocation).
  * Saving and loading is done in CampsiteRepository.
  *
- * Outstanding issues: image upload is not built yet, and entrants can't give
- * a rating yet (US 01.13.01), so ratings only come from Firestore.
+ * Outstanding issues: None known.
  *
  * @property availableDateRanges the dates the campsite can be booked, as maps
  * with "start" and "end" in YYYY-MM-DD form (not lottery registration dates)

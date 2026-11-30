@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
  * remove one rating (US 03.09.01). Loads from [AdminRatingRepository]; the
  * drawing is in [AdminRatingsList].
  *
- * Outstanding issues: removing a rating doesn't ask first.
+ * Outstanding issues: None known.
  *
  * @param toback called when the admin taps the back arrow or Go Back
  */

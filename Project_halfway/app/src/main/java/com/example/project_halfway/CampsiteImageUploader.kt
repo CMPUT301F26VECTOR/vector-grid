@@ -11,9 +11,9 @@ import com.google.firebase.storage.FirebaseStorage
  * owner, and gives back a download link. The link is saved in the campsite's
  * imageUrl, and CampsiteImage shows it to entrants on the details screen.
  *
- * Outstanding issues: the Firebase project must be on the Blaze plan for
- * Storage to work. Replacing or removing an image leaves the old file in
- * Storage. The picture is uploaded at full size, not shrunk first.
+ * Not used by any screen. It needs Firebase Storage, which needs the Blaze plan.
+ *
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.

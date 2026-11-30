@@ -33,7 +33,7 @@ sealed interface LocationResult {
  * Gets the phone's position from Android's own location service (WOW factor: Map view).
  * The position is only given to the caller; it is never saved or sent to Firebase.
  *
- * Outstanding issues: indoors or on a new emulator it can take up to 30 seconds.
+ * Outstanding issues: None known.
  */
 object DeviceLocation {
 

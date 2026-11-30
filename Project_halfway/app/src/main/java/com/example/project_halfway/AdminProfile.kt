@@ -3,7 +3,7 @@ package com.example.project_halfway
 /**
  * Any account on the admin's list of profiles (US 03.05.01).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @property uid the account's id
  * @property name the person's name, or ""

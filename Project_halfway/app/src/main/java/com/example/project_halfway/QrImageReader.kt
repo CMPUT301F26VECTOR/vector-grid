@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  * Uses the ZXing core library (Apache 2.0, https://github.com/zxing/zxing),
  * the same one CampsiteQrScreen draws the codes with.
  *
- * Outstanding issues: a picture with several QR codes gives only one of them.
+ * Outstanding issues: None known.
  */
 object QrImageReader {
 

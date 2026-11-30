@@ -18,8 +18,7 @@ import kotlin.random.Random
  * Used for US 01.01.06, 01.02.01, 01.02.02 (entrant side) and
  * US 02.04.02, 02.04.03, 02.04.04, 02.04.05, 02.04.07, 02.05.01 (owner side).
  *
- * Outstanding issues: none known. (Entrants are now told the result of the
- * draw by notification, see EntrantNotification and PhoneNotifier.)
+ * Outstanding issues: None known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *

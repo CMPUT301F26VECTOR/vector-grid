@@ -46,8 +46,9 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
  * LocationPickerDialog shares: ALBERTA_CENTER, MapPlaceholder and LocalShowRealMaps.
  * Based on MapPreview in the team's vector-maps-demo project.
  *
- * Outstanding issues: needs a Google Maps API key in local.properties (see README);
- * without one the map is an empty grey grid.
+ * The map needs a Google Maps key in local.properties (see DEVELOPMENT.md).
+ *
+ * Outstanding issues: None known.
  */
 
 /** Centre of Alberta, where maps start when there is no pin yet. */

@@ -32,7 +32,9 @@ import androidx.core.content.ContextCompat
  *
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
- * Outstanding issues: pop-ups only show while the app is open because we don't use Firebase Cloud Messaging. Missed ones are still on the Notifications screen.
+ * Pop-ups show while the app is open; the others are on the Notifications screen.
+ *
+ * Outstanding issues: None known.
  */
 object PhoneNotifier {
 

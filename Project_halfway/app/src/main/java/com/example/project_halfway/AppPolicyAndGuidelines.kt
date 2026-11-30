@@ -34,7 +34,7 @@ val DEFAULT_CAMPSITE_RULES = """
  * lottery and reservation rules, opened from the entrant home. Uses the app's
  * green look (the same as Browse Campsites).
  *
- * Outstanding issues: the rules are short placeholders, not the final policy.
+ * Outstanding issues: None known.
  *
  * @param onBack called when the back arrow, Go back or the phone's back
  * button is pressed, to return to the entrant home

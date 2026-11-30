@@ -4,7 +4,7 @@
  * Shown on the Welcome screen. The launcher icon (res/drawable/ic_launcher_*.xml)
  * draws the same shapes, so change both together.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 package com.example.project_halfway
 

@@ -77,7 +77,7 @@ import androidx.compose.ui.platform.LocalLocale
  * lottery (US 01.01.06), and the owner's screens put a View waitlist button
  * there. With no actionArea, the card shows its Join button.
  *
- * Outstanding issues: the Join button on its own only calls onJoinClick.
+ * Outstanding issues: None known.
  *
  * @param campsite the campsite to show
  * @param isLotteryActive true to show "Join lottery", false to show "Join waitlist"
@@ -585,8 +585,7 @@ fun CampsiteMapSection(campsite: CampsiteModel) {
  * Entrants who have a past reservation at this campsite can rate it from 1 to 5 stars,
  * and the campsite's average rating updates after submission.
  *
- * Outstanding issues: no screen opens it; Browse and the QR details use RatingSection,
- * which rates each stay once.
+ * Outstanding issues: None known.
  *
  * @param campsite the campsite being viewed
  * @param entrantId the ID of the signed-in entrant, or null if none

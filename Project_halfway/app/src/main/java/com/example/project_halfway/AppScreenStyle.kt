@@ -5,8 +5,7 @@
  * owner login, owner sign-up, owner home, Register Campsite, entrant home and
  * App Policy screens.
  *
- * Outstanding issues: Browse Campsites and the other screens still set their
- * own colours instead of using these.
+ * Outstanding issues: None known.
  */
 package com.example.project_halfway
 

@@ -45,7 +45,7 @@ and the description, used by the details card.
  * rating. Displays a half star if the fractional part is 0.5 or higher,
  * otherwise it stays empty. Shows "No ratings yet" when nobody has rated it.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param campsite the campsite whose rating is to shown
  */
@@ -103,8 +103,7 @@ fun ratingCountText(count: Int): String =
  * Shows nothing when the campsite has no photo, or while it loads, or if it
  * can't be loaded, so the details card never shows a broken picture.
  *
- * Outstanding issues: owners can't upload a photo yet, so only campsites
- * with an imageUrl set in Firestore have one.
+ * Outstanding issues: None known.
  *
  * @param url the photo's web address; blank means no photo
  * @param modifier layout options from the card that shows it

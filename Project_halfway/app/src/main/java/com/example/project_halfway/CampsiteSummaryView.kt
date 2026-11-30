@@ -46,7 +46,7 @@ private val CardGrey = Color(0xFF5F6368)
  * The rating is the average of the entrants' ratings, or "No ratings yet"
  * (US 01.01.04), the same value the details page shows.
  *
- * Outstanding issues: entrants can't give ratings in the app yet (US 01.13.01).
+ * Outstanding issues: None known.
  *
  * @param campsite the campsite to show
  * @param onClick called when the card is tapped. The screen showing the card

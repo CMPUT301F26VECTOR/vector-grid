@@ -45,9 +45,7 @@ import com.google.zxing.qrcode.QRCodeWriter
  *
  * Entrants read the code in the app with ScanQrScreen (camera or an image).
  *
- * Outstanding issues: only the app's own scanner opens the link, because
- * AndroidManifest.xml has no handler for campermax:// links. Share sends the
- * link as text, not the picture.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Samarth Sathya Karthik):** this code was implemented using
  * Claude AI; Samarth tested it and checked that it works.

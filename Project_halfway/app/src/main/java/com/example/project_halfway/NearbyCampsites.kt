@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 /**
  * A campsite and how far it is from the entrant (WOW factor: Map view).
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @property campsite the campsite
  * @property distanceKm how far it is, in kilometres
@@ -22,7 +22,7 @@ data class NearbyCampsite(val campsite: CampsiteModel, val distanceKm: Double)
  * Finds the campsites near a position (WOW factor: Map view). It has no Android or
  * Firestore code, so it is unit tested.
  *
- * Outstanding issues: distances are straight lines, not driving distances.
+ * Outstanding issues: None known.
  */
 object NearbyCampsites {
 

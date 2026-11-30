@@ -7,7 +7,7 @@ package com.example.project_halfway
  * saved by [ReviewRepository] (US 01.13.02), one document per review, so
  * removing one review only deletes that one document.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object AdminReviewRepository {
 

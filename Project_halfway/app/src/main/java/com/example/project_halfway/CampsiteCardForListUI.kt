@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 /**
  * One campsite on the admin's campsite list, with a delete button that asks first.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param currentcampsite the campsite to show
  * @param ownerName the owner's name, or "" to show none

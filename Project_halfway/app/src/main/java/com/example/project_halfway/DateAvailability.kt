@@ -12,7 +12,7 @@ import java.time.format.DateTimeParseException
  *
  * Only looks at reservations; isOfferedByOwner looks at the owner's dates.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param startDate first day of the stay, as YYYY-MM-DD
  * @param endDate last day of the stay, as YYYY-MM-DD

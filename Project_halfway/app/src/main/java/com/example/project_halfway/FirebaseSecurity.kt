@@ -29,7 +29,7 @@ import com.google.firebase.storage.FirebaseStorage
  * to have two differnt sessions with what i have implemented so far for this
  * project and how implement this context"
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 object FirebaseSecurity {
 

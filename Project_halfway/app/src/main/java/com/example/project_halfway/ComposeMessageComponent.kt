@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
  *
  * [senderId] and [send] have defaults that use Firebase, so tests can pass fakes.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param reservationId the reservation the message is about
  * @param isOwner true when the campsite owner is writing

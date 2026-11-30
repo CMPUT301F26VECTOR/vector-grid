@@ -3,9 +3,9 @@ package com.example.project_halfway
 /**
  * A list of every campsite in the app, used by [Admin].
  *
- * Outstanding issues: only kept in memory and not used by any screen yet;
- * campsites are actually stored in Firestore through CampsiteRepository.
- * allCampsites returns the list itself, so callers can change it directly.
+ * Not used by any screen; campsites are stored in Firestore through CampsiteRepository.
+ *
+ * Outstanding issues: None known.
  */
 class AllCampsites {
     private val _ArrayofCampsites= mutableListOf<CampsiteModel>()

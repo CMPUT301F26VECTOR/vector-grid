@@ -10,8 +10,7 @@ package com.example.project_halfway
  * "notSelected", so other kinds of notification (such as the owner's
  * messages, US 02.10.01) can share the collection with their own type.
  *
- * Outstanding issues: these are shown inside the app only; there are no
- * phone (push) notifications yet.
+ * Outstanding issues: None known.
  *
  * @property id the Firestore document id, or "" before it is saved
  * @property entrantId who the notification is for

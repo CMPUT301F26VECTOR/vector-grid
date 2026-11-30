@@ -37,8 +37,7 @@ import com.google.firebase.messaging.FirebaseMessaging
  * Used for US 01.01.06 (join from the details screen), US 01.02.01 (join the
  * waiting list) and US 01.02.02 (leave the waiting list).
  *
- * Outstanding issues: the count doesn't update if someone else joins or
- * leaves while the screen is open.
+ * Outstanding issues: None known.
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
  *

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
  * AppScreenStyle: the green background, the white title with a back arrow,
  * white rounded cards and the red delete colours.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 
 /**

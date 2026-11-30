@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
  *
  * It has the same look as the owner login.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onLoginSuccess called once an admin is signed in
  * @param onBackClick called when the back arrow (or the phone's back button) is

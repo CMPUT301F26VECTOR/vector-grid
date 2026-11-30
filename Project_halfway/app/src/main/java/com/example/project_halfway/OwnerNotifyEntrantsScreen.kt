@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
  * Screen where the owner writes a notification to everyone on a lottery's
  * waitlist (US 02.10.01). notifyWaitlist sends it.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param onBackClick called when the back arrow is pressed
  * @param lottery the lottery whose waitlist gets the message

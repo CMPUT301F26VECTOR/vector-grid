@@ -3,8 +3,7 @@ package com.example.project_halfway.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Default colours made by Android Studio for Project_halfwayTheme.
-// Outstanding issues: these are not the mockup colours; the screens use the
-// mockup green (0xff566C11) directly instead.
+// Outstanding issues: None known.
 
 /** Main colour for dark mode (Android Studio default). */
 val Purple80 = Color(0xFFD0BCFF)

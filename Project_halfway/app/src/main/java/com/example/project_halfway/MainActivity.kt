@@ -23,7 +23,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
  * The screen the app opens on. It applies the app theme and shows AuthGate,
  * which picks the welcome, entrant or owner screens.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

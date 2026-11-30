@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 /**
  * The admin's list of entrants, where one can be deleted.
  *
- * Outstanding issues: none known.
+ * Outstanding issues: None known.
  *
  * @param toback called to return to the admin home
  * @param listen follows the list and gives back what stops it; Firestore by default, replaced in tests

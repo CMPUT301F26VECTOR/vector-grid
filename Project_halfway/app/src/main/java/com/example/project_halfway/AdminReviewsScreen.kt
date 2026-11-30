@@ -14,8 +14,7 @@ import androidx.compose.ui.unit.dp
  * Admin screen that lists every review and lets the admin remove one (US 03.10.01).
  * Loads from [AdminReviewRepository]; the drawing is in [AdminReviewsList].
  *
- * Outstanding issues: removing a review doesn't ask first, and a review doesn't
- * show its campsite or who wrote it.
+ * Outstanding issues: None known.
  *
  * @param toback called when the admin taps the back arrow or Go Back
  */

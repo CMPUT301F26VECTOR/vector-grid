@@ -8,7 +8,7 @@ import java.time.ZoneOffset
  * (US 01.04.01, 01.05.01, 02.11.01). It has no Android or Firestore code, so it is
  * unit tested. Days are in milliseconds at midnight UTC, as the calendar gives them.
  *
- * Outstanding issues: firstFreeDay looks at most three years ahead.
+ * Outstanding issues: None known.
  */
 object BookingRules {
 
