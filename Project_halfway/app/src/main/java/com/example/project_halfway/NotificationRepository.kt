@@ -213,4 +213,83 @@ object NotificationRepository {
             }
         }
     }
+
+    /**
+     * Loads the messages campsite owners sent to entrants (US 02.10.02).
+     * Owners' messages are saved in the "notification_logs" collection
+     * (US 02.10.01), so each one is changed into an EntrantNotification
+     * with type "ownerMessage".
+     *
+     * @param onResult gets the owner messages, newest first
+     * @param onError gets an error message if loading failed
+     */
+    fun getSentNotificationsForOwner(onResult: (List<EntrantNotification>) -> Unit,
+                                     onError: (String) -> Unit, ownerId: String) {
+        FirebaseSecurity.ownerDb.collection("notification_logs")
+            .whereEqualTo("senderId", ownerId)
+            .get()
+            .addOnSuccessListener { result ->
+                val list = mutableListOf<EntrantNotification>()
+                for (doc in result.documents) {
+                    // the time is saved as a Firestore Timestamp, so change it to milliseconds
+                    var sentAt = 0L
+                    val time = doc.getTimestamp("timestamp")
+                    if (time != null) {
+                        sentAt = time.toDate().time
+                    }
+
+                    val title = doc.getString("title") ?: ""
+                    val message = doc.getString("message") ?: ""
+                    var text = message
+                    if (title != "") {
+                        text = title + ": " + message
+                    }
+
+                    list.add(
+                        EntrantNotification(
+                            id = doc.id,
+                            entrantId = "",
+                            campsiteId = "",
+                            type = EntrantNotification.TYPE_OWNER_MESSAGE,
+                            message = text,
+                            sentAt = sentAt,
+                            senderId = doc.getString("senderId") ?: "",
+                            lotteryId = doc.getString("lotteryId") ?: ""
+                        )
+                    )
+                }
+                onResult(NotificationHelper.newestFirst(list))
+            }
+            .addOnFailureListener {
+                onError("Could not load owner messages: " + it.message)
+            }
+    }
+
+    /**
+     * Loads the names of users and campsites, so the owner log can show
+     * names instead of ids.
+     *
+     * @param onResult gets a map of id to name
+     */
+    fun loadNamesForOwner(onResult: (Map<String, String>) -> Unit) {
+        val names = mutableMapOf<String, String>()
+        val db = FirebaseSecurity.ownerDb
+
+        // first load the users, then the campsites
+        db.collection("Users").get().addOnCompleteListener { users ->
+            if (users.isSuccessful) {
+                for (doc in users.result.documents) {
+                    names[doc.id] = doc.getString("Name") ?: ""
+                }
+            }
+            db.collection("campsites").get().addOnCompleteListener { campsites ->
+                if (campsites.isSuccessful) {
+                    for (doc in campsites.result.documents) {
+                        names[doc.id] = doc.getString("campsiteName") ?: ""
+                    }
+                }
+                onResult(names)
+            }
+        }
+    }
 }
