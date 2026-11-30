@@ -258,6 +258,7 @@ fun ActiveReservationCard(
     onCancel: () -> Unit,
     onViewDetails: () -> Unit = {}
 ) {
+    var messagingOpen by remember { mutableStateOf(false)}
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -307,6 +308,19 @@ fun ActiveReservationCard(
                 ) {
                     Text("Cancel")
                 }
+            }
+
+            Button(
+                onClick = {
+                    messagingOpen = !messagingOpen
+                },
+                colors = greenOutlinedButtonColors(),
+                modifier = Modifier.testTag("message_owner")
+            ) { Text("Message campsite owner") }
+
+            if (messagingOpen) {
+                MessagingScreen(reservationId = reservation.id, isOwner = false,
+                    onBackClick = { messagingOpen = false})
             }
 
             Spacer(modifier = Modifier.height(8.dp))
