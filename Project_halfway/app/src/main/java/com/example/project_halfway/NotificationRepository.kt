@@ -140,12 +140,13 @@ object NotificationRepository {
 
     /**
      * Loads the messages campsite owners sent to entrants (US 03.12.01).
-     * Owners' messages are saved in the "notification_logs" collection
-     * (US 02.10.01), so each one is changed into an EntrantNotification
-     * with type "ownerMessage".
+     * Messages to a waitlist are in the "notification_logs" collection (US 02.10.01)
+     * and messages about a reservation are in "messages" (US 02.12.01). Each one is
+     * changed into an EntrantNotification with type "ownerMessage".
      *
      * @param onResult gets the owner messages, newest first
-     * @param onError gets an error message if loading failed
+     * @param onError gets an error message if loading failed. If only the messages about
+     * reservations failed, onResult is called first with the rest
      */
     fun getOwnerMessagesForAdmin(onResult: (List<EntrantNotification>) -> Unit, onError: (String) -> Unit) {
         FirebaseSecurity.adminDB.collection("notification_logs").get()
@@ -179,11 +180,44 @@ object NotificationRepository {
                         )
                     )
                 }
-                onResult(NotificationHelper.newestFirst(list))
+                getReservationMessagesForAdmin(
+                    onResult = { onResult(NotificationHelper.newestFirst(list + it)) },
+                    onError = { error ->
+                        // still show the messages to waitlists
+                        onResult(NotificationHelper.newestFirst(list))
+                        onError(error)
+                    }
+                )
             }
             .addOnFailureListener {
                 onError("Could not load owner messages: " + it.message)
             }
+    }
+
+    // What owners wrote to entrants about a reservation (US 02.12.01), newest first
+    private fun getReservationMessagesForAdmin(
+        onResult: (List<EntrantNotification>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val db = FirebaseSecurity.adminDB
+        val failed = { e: Exception -> onError("Could not load messages about reservations: " + e.message) }
+
+        db.collection("messages").get().addOnFailureListener(failed).addOnSuccessListener { messageDocs ->
+            db.collection("reservations").get().addOnFailureListener(failed).addOnSuccessListener { reservationDocs ->
+                db.collection("campsites").get().addOnFailureListener(failed).addOnSuccessListener { campsiteDocs ->
+                    val messages = messageDocs.documents.mapNotNull { doc ->
+                        doc.data?.let { MessageRepository.fromMap(doc.id, it) }
+                    }
+                    val reservations = reservationDocs.documents.mapNotNull { doc ->
+                        doc.data?.let { Reservation.fromMap(doc.id, it) }
+                    }
+                    val owners = campsiteDocs.documents.associate { it.id to (it.getString("ownerId") ?: "") }
+                    onResult(
+                        NotificationHelper.ownerReservationMessages(messages, reservations.associateBy { it.id }, owners)
+                    )
+                }
+            }
+        }
     }
 
     /**

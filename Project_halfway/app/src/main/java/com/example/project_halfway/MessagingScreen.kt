@@ -35,14 +35,17 @@ import androidx.compose.ui.unit.dp
  * It covers the whole screen, so it looks the same wherever it is opened from: the
  * Lottery tab, or a reservation card inside a scrolling list.
  *
+ * An owner's message also notifies the entrant (US 02.12.01).
+ *
  * Outstanding issues: new messages from the other person show once it is opened
- * again, and the other person isn't notified.
+ * again, and an owner isn't notified of an entrant's message.
  *
  * @param reservationId the reservation the messages are about
  * @param isOwner true when the campsite owner is looking
  * @param onBackClick called when the back arrow or the phone's back button is pressed
  * @param lotteryId the lottery that was won, to also find the entrant's older messages, or ""
  * @param entrantId the entrant who made the reservation, or ""
+ * @param campsiteId the reserved campsite, for the notification to the entrant, or ""
  * @param load loads the messages; Firestore with the right login by default, replaced in tests
  * @param send saves a message and says whether it worked; Firestore by default, replaced in tests
  */
@@ -53,12 +56,14 @@ fun MessagingScreen(
     onBackClick: () -> Unit = {},
     lotteryId: String = "",
     entrantId: String = "",
+    campsiteId: String = "",
     load: (String, (List<Message>?) -> Unit) -> Unit = { id, onResult ->
         val db = if (isOwner) FirebaseSecurity.ownerDb else FirebaseSecurity.db
         MessageRepository.getMessageThread(id, lotteryId, entrantId, db, onResult)
     },
     send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
-        MessageRepository.save(message, if (isOwner) FirebaseSecurity.ownerDb else FirebaseSecurity.db, onDone)
+        if (isOwner) MessageRepository.saveFromOwner(message, entrantId, campsiteId, onDone)
+        else MessageRepository.save(message, onDone = onDone)
     }
 ) {
     Dialog(

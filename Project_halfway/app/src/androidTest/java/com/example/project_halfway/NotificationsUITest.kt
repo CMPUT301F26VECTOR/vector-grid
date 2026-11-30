@@ -148,4 +148,23 @@ class NotificationsUITest {
         composeRule.onNodeWithText("Gate code is 4521").assertIsDisplayed()
         composeRule.onNodeWithText("You won the lottery!").assertDoesNotExist()
     }
+
+    /** A message about a reservation (US 02.12.01) names the owner, entrant and campsite. */
+    @Test
+    fun ownerMessageLog_showsWhoAReservationMessageWentTo() {
+        val logs = NotificationHelper.ownerReservationMessages(
+            listOf(Message("m1", "res1", "res1", "The gate code is 4821", 1L), Message("m2", "gone", "gone", "Hello", 2L)),
+            mapOf("res1" to Reservation("res1", "ent_amy", "lot1", "camp1", "2099-05-01", "2099-05-03", 1L)),
+            mapOf("camp1" to "owner1")
+        )
+        val names = mapOf("ent_amy" to "Amy Lee", "camp1" to "Site 56A", "owner1" to "Sam Lee")
+        composeRule.setContent {
+            NotificationLogList("Owner Message Logs", logs, names, loading = false, message = "", toback = {})
+        }
+        composeRule.onNodeWithText("The gate code is 4821").assertIsDisplayed()
+        composeRule.onNodeWithText("From: Sam Lee").assertIsDisplayed()
+        composeRule.onNodeWithText("To: Amy Lee").assertIsDisplayed()
+        composeRule.onNodeWithText("Campsite: Site 56A").assertIsDisplayed()
+        composeRule.onNodeWithText("To: entrant not known").assertIsDisplayed()
+    }
 }

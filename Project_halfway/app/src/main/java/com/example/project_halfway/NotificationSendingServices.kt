@@ -110,8 +110,13 @@ fun ownerNotifications(
     )
 }
 
-// Which of these entrants turned notifications off; null if it couldn't be checked
-private fun loadOptedOut(entrantIds: List<String>, onResult: (Set<String>?) -> Unit) {
+/**
+ * Finds which entrants turned notifications off (US 01.10.01), as the owner.
+ *
+ * @param entrantIds the entrants to check
+ * @param onResult gets the ids of the ones who did, or null if it couldn't be checked
+ */
+internal fun loadOptedOut(entrantIds: List<String>, onResult: (Set<String>?) -> Unit) {
     if (entrantIds.isEmpty()) {
         onResult(emptySet())
         return

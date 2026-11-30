@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.sp
  *
  * If ownerMessagesOnly is false, it shows every notification the app sent
  * (US 03.08.01). If it is true, it shows only the messages campsite owners
- * sent to entrants (US 03.12.01), which are saved in the
- * "notification_logs" collection (US 02.10.01). Each row shows the title, the text, who
+ * sent to entrants (US 03.12.01): to a waitlist (US 02.10.01) and about a
+ * reservation (US 02.12.01). Each row shows the title, the text, who
  * got it, the campsite and the time. Names are shown instead of ids when we
  * can find them.
  *
@@ -130,6 +130,9 @@ fun NotificationLogList(
                     }
                     if (n.entrantId != "") {
                         Text("To: " + NotificationHelper.nameOrId(names, n.entrantId), fontSize = 13.sp, color = Color.DarkGray)
+                    } else if (n.isOwnerMessage() && n.lotteryId == "") {
+                        // its reservation was deleted, or it is an old message
+                        Text("To: entrant not known", fontSize = 13.sp, color = Color.DarkGray)
                     } else {
                         Text("To: entrants in the lottery", fontSize = 13.sp, color = Color.DarkGray)
                     }

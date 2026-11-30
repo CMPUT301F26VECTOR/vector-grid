@@ -380,7 +380,8 @@ private fun ReservationCard(
                         isOwner = true,
                         onBackClick = { messagingOpen = false },
                         lotteryId = r.lotteryId,
-                        entrantId = r.entrantId
+                        entrantId = r.entrantId,
+                        campsiteId = r.campsiteId
                     )
                 }
             }

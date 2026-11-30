@@ -34,6 +34,33 @@ object MessageRepository {
     }
 
     /**
+     * Saves a message from the owner, then notifies the entrant unless they turned
+     * notifications off (US 02.12.01, 01.10.01). A message that was saved still counts
+     * as sent if the notification fails.
+     *
+     * @param message the message to save
+     * @param entrantId the entrant who made the reservation; nobody is notified if it is ""
+     * @param campsiteId the reserved campsite
+     * @param onDone gets true once Firestore has saved the message, or false if it failed
+     */
+    fun saveFromOwner(message: Message, entrantId: String, campsiteId: String, onDone: (Boolean) -> Unit = {}) {
+        val ownerId = FirebaseSecurity.ownerAuth.currentUser?.uid ?: ""
+        save(message, FirebaseSecurity.ownerDb) { saved ->
+            onDone(saved)
+            if (saved && entrantId.isNotBlank()) {
+                loadOptedOut(listOf(entrantId)) { optedOut ->
+                    val notification = EntrantNotification.forOwnerMessage(message, entrantId, campsiteId, ownerId, optedOut)
+                    if (notification != null) {
+                        FirebaseSecurity.ownerDb.collection("notifications")
+                            .add(EntrantNotification.toMap(notification))
+                            .addOnFailureListener { println("Notifying the entrant failed: ${it.message}") }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Turns a message into name -> value pairs. The id is the document's name, so it is left out.
      *
      * @param m the message

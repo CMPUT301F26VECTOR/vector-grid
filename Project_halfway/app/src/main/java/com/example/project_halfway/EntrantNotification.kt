@@ -19,8 +19,9 @@ import java.util.Locale
  * Anthropic. (2026). *Claude* (Claude Opus 5.5) [Large language model]. https://claude.ai
  *
  * Owner messages (US 02.10.01) are saved in a different collection,
- * "notification_logs". The admin logs turn them into this class too, with
- * type "ownerMessage" (see NotificationRepository).
+ * "notification_logs", and messages about a reservation (US 02.12.01) in "messages".
+ * The admin logs turn both into this class too, with type "ownerMessage"
+ * (see NotificationRepository).
  *
  * Outstanding issues: none known.
  *
@@ -152,6 +153,35 @@ data class EntrantNotification(
         }
 
         /**
+         * Makes the notification that tells an entrant the owner messaged them about
+         * their reservation (US 02.12.01).
+         *
+         * @param message the owner's message
+         * @param entrantId the entrant who made the reservation
+         * @param campsiteId the reserved campsite
+         * @param ownerId the owner who wrote it
+         * @param optedOut entrants who turned notifications off, or null if it couldn't be checked
+         * @return the notification, or null if the entrant shouldn't get one
+         */
+        fun forOwnerMessage(
+            message: Message,
+            entrantId: String,
+            campsiteId: String,
+            ownerId: String,
+            optedOut: Set<String>?
+        ): EntrantNotification? {
+            if (optedOut == null || entrantId in optedOut) return null
+            return EntrantNotification(
+                entrantId = entrantId,
+                campsiteId = campsiteId,
+                type = TYPE_OWNER_MESSAGE,
+                message = message.text.trim(),
+                sentAt = message.createdAt,
+                senderId = ownerId
+            )
+        }
+
+        /**
          * Changes a time in milliseconds into text like "2026-11-23 14:05".
          *
          * @param millis the time in milliseconds
@@ -272,6 +302,38 @@ object NotificationHelper {
             }
         }
         return newestFirst(messages)
+    }
+
+    /**
+     * Turns the messages owners wrote about reservations (US 02.12.01) into owner
+     * messages for the admin logs (US 03.12.01). What entrants wrote is left out.
+     *
+     * @param messages every message, from owners and entrants
+     * @param reservations reservation id to reservation
+     * @param owners campsite id to its owner's id
+     * @return the owners' messages, newest first. The entrant, campsite and owner are ""
+     * if the reservation was deleted, or the message was saved before reservations had threads
+     */
+    fun ownerReservationMessages(
+        messages: List<Message>,
+        reservations: Map<String, Reservation>,
+        owners: Map<String, String>
+    ): List<EntrantNotification> {
+        // an owner's message has the reservation's id as its sender
+        val fromOwners = messages.filter { it.reservationId != "" && it.senderId == it.reservationId }
+        return newestFirst(fromOwners.map { message ->
+            val reservation = reservations[message.reservationId]
+            val campsiteId = reservation?.campsiteId ?: ""
+            EntrantNotification(
+                id = message.id,
+                entrantId = reservation?.entrantId ?: "",
+                campsiteId = campsiteId,
+                type = EntrantNotification.TYPE_OWNER_MESSAGE,
+                message = message.text,
+                sentAt = message.createdAt,
+                senderId = owners[campsiteId] ?: ""
+            )
+        })
     }
 
     /**
