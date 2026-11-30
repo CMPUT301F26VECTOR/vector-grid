@@ -5,7 +5,7 @@ A campsite reservation app for Android. Instead of racing to book first, campers
 Built for CMPUT 301 (Fall 2026) by team CMPUT301F26VECTOR with Kotlin, Jetpack Compose and Firebase.
 
 ## Install
-1. [Download the APK](https://drive.google.com/file/d/1zifbbxl_vLDpkOe1XH3hhx3OmAtsvEkK/view?usp=sharing) on your phone and open it.
+1. Get the APK from the team and open it on your phone.
 2. If Android asks, allow installs from that source.
 
 You need **Android 7.0 or newer** with **Google Play services**, and an internet connection. There is nothing to set up.
@@ -18,7 +18,7 @@ You need **Android 7.0 or newer** with **Google Play services**, and an internet
 How lotteries work is explained in the app under **App Policy and Guidelines**.
 
 ## If something looks wrong
-- **The map is an empty grey grid:** download the latest APK above.
+- **The map is an empty grey grid:** ask the team for the latest APK.
 - **No campsites appear:** check your internet connection.
 
 ## For developers
