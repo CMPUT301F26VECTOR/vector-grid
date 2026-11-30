@@ -14,7 +14,8 @@ For people who build or test the app. To just use it, see the [README](README.md
 ### Set-up
 1. Clone the repo and open the **`Project_halfway`** folder in Android Studio. The app targets Java 17, which Android Studio's bundled JDK provides.
 2. Add the Google Maps key to `Project_halfway/local.properties`. See [Google Maps API key](#google-maps-api-key).
-3. Run **File > Sync Project with Gradle Files**, then run the app.
+3. Download the serviceAccountKey.json file shared on Google Drive (Team Vector and TA all have access). Go to 'Project' view on Android Studio and create a directory called 'assets' under src if it is not already present. Paste the serviceAccountKey.json file into that directory.
+4. Run **File > Sync Project with Gradle Files**, then run the app.
 
 `app/google-services.json` (the Firebase configuration) is already in the repo, so Firebase works without extra set-up.
 
