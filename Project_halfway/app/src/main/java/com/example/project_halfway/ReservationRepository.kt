@@ -1,6 +1,5 @@
 package com.example.project_halfway
 
-import android.util.Log
 import com.google.firebase.firestore.Source
 
 /**

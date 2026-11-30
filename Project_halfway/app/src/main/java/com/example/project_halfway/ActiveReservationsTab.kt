@@ -310,17 +310,21 @@ fun ActiveReservationCard(
                 }
             }
 
-            Button(
-                onClick = {
-                    messagingOpen = !messagingOpen
-                },
+            // US 01.14.01: message the owner about this reservation
+            OutlinedButton(
+                onClick = { messagingOpen = true },
                 colors = greenOutlinedButtonColors(),
-                modifier = Modifier.testTag("message_owner")
+                modifier = Modifier.fillMaxWidth().testTag("message_owner")
             ) { Text("Message campsite owner") }
 
             if (messagingOpen) {
-                MessagingScreen(reservationId = reservation.id, isOwner = false,
-                    onBackClick = { messagingOpen = false})
+                MessagingScreen(
+                    reservationId = reservation.id,
+                    isOwner = false,
+                    onBackClick = { messagingOpen = false },
+                    lotteryId = reservation.lotteryId,
+                    entrantId = reservation.entrantId
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

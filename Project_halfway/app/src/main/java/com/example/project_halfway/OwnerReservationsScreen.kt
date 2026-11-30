@@ -102,9 +102,6 @@ fun OwnerReservationsScreen(
         onReject = { reservationId, entrantId, campsiteId ->
             if (!rejecting) {
                 rejecting = true
-
-
-
                 message = ""
                 reject(reservationId, entrantId, campsiteId) { worked ->
                     rejecting = false
@@ -323,7 +320,7 @@ fun OwnerReservationsList(
 /**
  * One white card on the Reservations screen: the entrant, the campsite, the
  * dates and guests, and for a cancelled one who cancelled it and when.
- * Also provides an option to reject active reservations.
+ * Also provides options to reject an active reservation and to message its entrant (US 02.12.01).
  *
  * @param row the reservation to show
  * @param today today's date as YYYY-MM-DD
@@ -370,18 +367,21 @@ private fun ReservationCard(
                     Text("Reject", color = Color.White)
                 }
 
-                // Messaging the entrant
-                Button(
-                    onClick = {
-                        messagingOpen = !messagingOpen
-                    },
+                // US 02.12.01: message the entrant about this reservation
+                OutlinedButton(
+                    onClick = { messagingOpen = true },
                     colors = greenOutlinedButtonColors(),
                     modifier = Modifier.testTag("message_entrant")
                 ) { Text("Message entrant") }
 
                 if (messagingOpen) {
-                    MessagingScreen(reservationId = r.id, isOwner = true,
-                        onBackClick = { messagingOpen = false})
+                    MessagingScreen(
+                        reservationId = r.id,
+                        isOwner = true,
+                        onBackClick = { messagingOpen = false },
+                        lotteryId = r.lotteryId,
+                        entrantId = r.entrantId
+                    )
                 }
             }
         }

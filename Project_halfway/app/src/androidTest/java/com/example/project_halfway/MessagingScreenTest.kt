@@ -1,5 +1,12 @@
 package com.example.project_halfway
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -59,5 +66,65 @@ class MessagingScreenTest {
         show(onBack = { left = true })
         composeRule.onNodeWithTag("messages_back").performClick()
         composeRule.runOnIdle { assertTrue(left) }
+    }
+
+    // Reservation cards are in lists that scroll, so they give no height limit
+    private fun showInsideACard(content: @Composable (@Composable () -> Unit) -> Unit) {
+        thread.add(Message("m1", "res1", "ent_amy", "When can we arrive?", 1L))
+        composeRule.setContent {
+            content {
+                MessagingScreen(
+                    reservationId = "res1", isOwner = true,
+                    load = { _, onResult -> onResult(thread.toList()) }, send = { _, onDone -> onDone(true) }
+                )
+            }
+        }
+        composeRule.onNodeWithText("When can we arrive?").assertIsDisplayed()
+    }
+
+    @Test
+    fun pastMessagesShow_insideAScrollingColumn() =
+        showInsideACard { screen -> Column(Modifier.verticalScroll(rememberScrollState())) { screen() } }
+
+    @Test
+    fun pastMessagesShow_insideALazyListCard() =
+        showInsideACard { screen -> LazyColumn { item { Card { screen() } } } }
+
+    @Test
+    fun aLongThreadOpensOnTheNewestMessage() {
+        for (i in 1..40) thread.add(Message("m$i", "res1", "ent_amy", "Message number $i", i.toLong()))
+        show()
+        composeRule.onNodeWithText("Message number 40").assertIsDisplayed()
+    }
+
+    @Test
+    fun anActiveReservationCardOpensItsMessages() {
+        composeRule.setContent {
+            ActiveReservationCard(
+                reservation = Reservation("res1", "ent_amy", "lot1", "camp1", "2099-05-01", "2099-05-03", 1L),
+                campsiteName = "Site 56A", onCancel = {}
+            )
+        }
+        composeRule.onNodeWithTag("message_owner").performClick()
+        composeRule.onNodeWithTag("messages_back").assertIsDisplayed()
+        composeRule.onNodeWithTag("messages_back").performClick()
+        composeRule.onNodeWithTag("messages_back").assertDoesNotExist()
+    }
+
+    @Test
+    fun anOwnersReservationCardOpensItsMessages() {
+        composeRule.setContent {
+            OwnerReservationsList(
+                rows = listOf(
+                    OwnerReservationRow(
+                        Reservation("res1", "ent_amy", "lot1", "camp1", "2099-05-01", "2099-05-03", 1L), "Amy Lee", "Site 56A"
+                    )
+                )
+            )
+        }
+        composeRule.onNodeWithTag("message_entrant").performClick()
+        composeRule.onNodeWithText("Message campsite booker").assertIsDisplayed()
+        composeRule.onNodeWithTag("messages_back").performClick()
+        composeRule.onNodeWithTag("messages_back").assertDoesNotExist()
     }
 }

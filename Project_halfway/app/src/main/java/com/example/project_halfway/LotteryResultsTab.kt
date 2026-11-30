@@ -53,7 +53,6 @@ import java.time.LocalDate
  *
  * An entrant with a reservation can also write a message to the campsite
  * owner from it (US 01.14.01, see MessagingScreen).
- * The owner can't read the entrant's messages yet; that is the owner's story (US 02.12.01).
  *
  * Supports campsite selection, date availability, offer decline,
  * booking review and reservation confirmation.
@@ -77,7 +76,7 @@ fun LotteryResultsTab() {
     // The winning offer the entrant wants to decline (US 01.04.03).
     var declining by remember { mutableStateOf<LotteryResultNotification?>(null) }
     // The reservation whose messages are open, or null (US 01.14.01)
-    var messagingReservationId by remember { mutableStateOf<String?>(null) }
+    var messagingReservation by remember { mutableStateOf<Reservation?>(null) }
 
     LaunchedEffect(entrantId) {
         if (entrantId == "") {
@@ -107,10 +106,15 @@ fun LotteryResultsTab() {
         }
     }
 
-    val messaging = messagingReservationId
+    val messaging = messagingReservation
     if (messaging != null) {
-        MessagingScreen(reservationId = messaging, isOwner = false, onBackClick = { messagingReservationId = null })
-        return
+        MessagingScreen(
+            reservationId = messaging.id,
+            isOwner = false,
+            onBackClick = { messagingReservation = null },
+            lotteryId = messaging.lotteryId,
+            entrantId = messaging.entrantId
+        )
     }
 
     Column(
@@ -141,7 +145,7 @@ fun LotteryResultsTab() {
                 messageArea = {
                     if (reservation != null && !reservation.isCancelled()) {
                         Button(
-                            onClick = { messagingReservationId = reservation.id },
+                            onClick = { messagingReservation = reservation },
                             colors = greenButtonColors(),
                             modifier = Modifier.padding(top = 8.dp).testTag("message_button")
                         ) {

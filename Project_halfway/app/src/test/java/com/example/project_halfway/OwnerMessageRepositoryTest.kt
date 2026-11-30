@@ -44,4 +44,28 @@ class OwnerMessageRepositoryTest {
     fun fromMap_readsTheSenderOfAnOlderMessage() {
         assertEquals("entrant1", MessageRepository.fromMap("doc3", mapOf("entrantId" to "entrant1")).senderId)
     }
+
+    private fun message(id: String, sender: String, time: Long, under: String = "res1") = Message(id, under, sender, "text $id", time)
+
+    private fun merged(current: List<Message>, older: List<Message>, entrant: String = "amy") =
+        MessageRepository.mergeThread(current, older, entrant).map { it.id }
+
+    @Test
+    fun aThreadIsOldestFirst_withTheEntrantsOlderMessages() {
+        val current = listOf(message("new", "amy", 30L), message("reply", "res1", 40L))
+        assertEquals(listOf("old", "new", "reply"), merged(current, listOf(message("old", "amy", 10L, "lot1"))))
+    }
+
+    @Test
+    fun otherWinnersAndOldOwnerMessagesAreLeftOut() {
+        val older = listOf(message("ben", "ben", 5L, "lot1"), message("owner", "lot1", 6L, "lot1"), message("amy", "amy", 7L, "lot1"))
+        assertEquals(listOf("amy"), merged(emptyList(), older))
+    }
+
+    @Test
+    fun aMessageInBothListsShowsOnce_andNoEntrantMeansNoOlderOnes() {
+        val same = message("m1", "amy", 5L)
+        assertEquals(listOf("m1"), merged(listOf(same), listOf(same)))
+        assertEquals(emptyList<String>(), merged(emptyList(), listOf(message("x", "", 1L, "lot1")), entrant = ""))
+    }
 }

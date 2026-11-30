@@ -34,7 +34,7 @@ fun ComposeMessageComponent(
     isOwner: Boolean,
     senderId: String = if (isOwner) reservationId else FirebaseSecurity.auth.currentUser?.uid ?: "",
     send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
-        MessageRepository.save(message, onDone)
+        MessageRepository.save(message, if (isOwner) FirebaseSecurity.ownerDb else FirebaseSecurity.db, onDone)
     }
 ) {
     var text by remember { mutableStateOf("") }

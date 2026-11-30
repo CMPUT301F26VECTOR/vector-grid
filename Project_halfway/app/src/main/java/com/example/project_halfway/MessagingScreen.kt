@@ -1,6 +1,11 @@
 package com.example.project_halfway
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,15 +30,20 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The messages about one reservation, oldest first, with a box to write another
- * (US 01.14.01, and for the owner's side US 02.12.01).
+ * (US 01.14.01, 02.12.01).
+ *
+ * It covers the whole screen, so it looks the same wherever it is opened from: the
+ * Lottery tab, or a reservation card inside a scrolling list.
  *
  * Outstanding issues: new messages from the other person show once it is opened
- * again. No owner screen opens it yet (US 02.12.01).
+ * again, and the other person isn't notified.
  *
  * @param reservationId the reservation the messages are about
  * @param isOwner true when the campsite owner is looking
  * @param onBackClick called when the back arrow or the phone's back button is pressed
- * @param load loads the messages; Firestore by default, replaced in tests
+ * @param lotteryId the lottery that was won, to also find the entrant's older messages, or ""
+ * @param entrantId the entrant who made the reservation, or ""
+ * @param load loads the messages; Firestore with the right login by default, replaced in tests
  * @param send saves a message and says whether it worked; Firestore by default, replaced in tests
  */
 @Composable
@@ -41,11 +51,36 @@ fun MessagingScreen(
     reservationId: String,
     isOwner: Boolean,
     onBackClick: () -> Unit = {},
-    load: (String, (List<Message>?) -> Unit) -> Unit = { id, onResult -> MessageRepository.getMessageThread(id, onResult) },
-    send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone -> MessageRepository.save(message, onDone) }
+    lotteryId: String = "",
+    entrantId: String = "",
+    load: (String, (List<Message>?) -> Unit) -> Unit = { id, onResult ->
+        val db = if (isOwner) FirebaseSecurity.ownerDb else FirebaseSecurity.db
+        MessageRepository.getMessageThread(id, lotteryId, entrantId, db, onResult)
+    },
+    send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
+        MessageRepository.save(message, if (isOwner) FirebaseSecurity.ownerDb else FirebaseSecurity.db, onDone)
+    }
+) {
+    Dialog(
+        onDismissRequest = onBackClick,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        MessagesContent(reservationId, isOwner, onBackClick, load, send)
+    }
+}
+
+// What is inside the pop-up: the header, the messages and the box to write one
+@Composable
+private fun MessagesContent(
+    reservationId: String,
+    isOwner: Boolean,
+    onBackClick: () -> Unit,
+    load: (String, (List<Message>?) -> Unit) -> Unit,
+    send: (Message, (Boolean) -> Unit) -> Unit
 ) {
     var status by remember(reservationId) { mutableStateOf("Loading messages...") }
     var messages by remember(reservationId) { mutableStateOf<List<Message>>(emptyList()) }
+    val listState = rememberLazyListState()
 
     fun reload() {
         load(reservationId) { found ->
@@ -59,12 +94,21 @@ fun MessagingScreen(
     }
 
     LaunchedEffect(reservationId) { reload() }
-    BackHandler(onBack = onBackClick)
+    // Start at, and stay with, the newest message
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.size - 1) }
 
-    Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppGreen)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp)
+    ) {
         GreenScreenHeader(title = "Messages", onBackClick = onBackClick, backButtonTag = "messages_back")
         if (status != "") Text(status, color = Color.White, modifier = Modifier.testTag("messages_status"))
-        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("messages_list")) {
             items(messages) { message -> MessageCard(message = message, isOwner = isOwner) }
         }
         WhitePanel(modifier = Modifier.padding(vertical = 8.dp)) {
