@@ -16,41 +16,34 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 /**
- * A box where the entrant writes a message to the campsite owner about a
- * reservation, with a Send button (US 01.14.01).
+ * A box where the entrant or the campsite owner writes a message about a
+ * reservation, with a Send button (US 01.14.01, 02.12.01).
  *
- * [entrantId] and [send] have defaults that use Firebase, so tests can pass a
- * fake [send] and need no Firebase.
+ * [senderId] and [send] have defaults that use Firebase, so tests can pass fakes.
  *
- * Outstanding issues: Send stays on while a message is being sent.
+ * Outstanding issues: none known.
  *
  * @param reservationId the reservation the message is about
- * @param campsiteId the campsite the reservation is for
- * @param entrantId id of the signed-in entrant
+ * @param isOwner true when the campsite owner is writing
+ * @param senderId who is writing: the reservation's id for an owner, or the signed-in entrant's id
  * @param send saves the message and reports true or false when it is done
  */
 @Composable
 fun ComposeMessageComponent(
     reservationId: String,
+    isOwner: Boolean,
+    senderId: String = if (isOwner) reservationId else FirebaseSecurity.auth.currentUser?.uid ?: "",
     send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
         MessageRepository.save(message, onDone)
-    },
-    isOwner: Boolean) {
+    }
+) {
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    var displayText = ""
-    var senderId = ""
-    if (isOwner) {
-        displayText = "Message campsite booker"
-        senderId = reservationId
-    }
-    else  {
-        displayText = "Message campsite owner"
-        senderId = FirebaseSecurity.auth.currentUser?.uid ?: ""
-    }
+    // true until Firestore answers, so one press sends it once
+    var sending by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(displayText)
+        Text(if (isOwner) "Message campsite booker" else "Message campsite owner")
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
@@ -75,7 +68,9 @@ fun ComposeMessageComponent(
                     return@Button
                 }
                 status = "Sending..."
+                sending = true
                 send(message) { worked ->
+                    sending = false
                     if (worked) {
                         text = ""
                         status = "Message sent"
@@ -84,6 +79,7 @@ fun ComposeMessageComponent(
                     }
                 }
             },
+            enabled = !sending,
             modifier = Modifier.fillMaxWidth().testTag("message_send")
         ) { Text("Send message") }
         if (status.isNotEmpty()) {

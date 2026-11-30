@@ -10,11 +10,9 @@ class OwnerMessageTest {
     private fun message(
         text: String,
         reservationId: String = "res1",
-        campsiteId: String = "camp1",
         entrantId: String = "entrant1"
     ) = Message(
         reservationId = reservationId,
-        campsiteId = campsiteId,
         senderId = entrantId,
         text = text,
         createdAt = 1L
@@ -44,10 +42,9 @@ class OwnerMessageTest {
     }
 
     @Test
-    fun missingReservationCampsiteOrEntrant_isRejected() {
+    fun missingReservationOrEntrant_isRejected() {
         val expected = "Could not tell which reservation or entrant this message is for."
         assertEquals(expected, message("Hi", reservationId = "").firstError())
-        assertEquals(expected, message("Hi", campsiteId = "").firstError())
         assertEquals(expected, message("Hi", entrantId = "").firstError())
     }
 }
