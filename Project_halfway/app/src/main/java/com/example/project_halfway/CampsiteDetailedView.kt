@@ -24,6 +24,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,11 +53,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.tooling.preview.Preview
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
 /**
  * The full campsite details screen, styled like the mockup: a green "Details"
@@ -193,7 +202,7 @@ fun CampsiteDetailedCard(
                     )
 
                     Text(
-                        text = "Rate: " + String.format(Locale.getDefault(), "%.2f", campsite.getPricePerNight()) + "per night",
+                        text = "Rate: " + String.format(LocalLocale.current.platformLocale, "%.2f", campsite.getPricePerNight()) + "per night",
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 16.sp,
                         color = Color(0xFF212121),
@@ -571,3 +580,119 @@ fun CampsiteMapSection(campsite: CampsiteModel) {
         }
     }
 }
+
+/**
+ * Renders the rating section on the campsite details view (US 01.13.01).
+ * Entrants who have a past reservation at this campsite can rate it from 1 to 5 stars,
+ * and the campsite's average rating updates after submission.
+ *
+ * @param campsite the campsite being viewed
+ * @param entrantId the ID of the signed-in entrant, or null if none
+ */
+@Composable
+fun CampsiteRatingSection(campsite: CampsiteModel, entrantId: String?) {
+    val isInInspectionMode = LocalInspectionMode.current
+    var hasPastStay by remember { mutableStateOf(isInInspectionMode) }
+    var selectedRating by remember { mutableStateOf(5) }
+    var submitted by remember { mutableStateOf(false) }
+    var currentRatings by remember(campsite.getRatings()) {
+        mutableStateOf(campsite.getRatings())
+    }
+
+    LaunchedEffect(campsite.getId(), entrantId) {
+        if (!isInInspectionMode && !entrantId.isNullOrEmpty()) {
+            ReservationRepository.hasPastReservation(entrantId, campsite.getId()) { past ->
+                hasPastStay = past
+            }
+        }
+    }
+
+    if (hasPastStay && !submitted) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Rate your stay:",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                textAlign = TextAlign.Start
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                for (star in 1..5) {
+                    val isSelected = selectedRating >= star
+                    Surface(
+                        onClick = { selectedRating = star },
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .semantics { contentDescription = "$star star rating" },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isSelected) AppGreen else Color(0xFFE0E0E0)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(8.dp)
+                        ) {
+                            Text(
+                                text = "$star★",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) Color.White else Color(0xFF212121)
+                            )
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    if (isInInspectionMode) {
+                        currentRatings = currentRatings + selectedRating.toDouble()
+                        submitted = true
+                    } else {
+                        CampsiteRepository.addRating(
+                            campsite.getId(),
+                            selectedRating.toDouble(),
+                            currentRatings
+                        ) { success ->
+                            if (success) {
+                                currentRatings = currentRatings + selectedRating.toDouble()
+                                submitted = true
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+            ) {
+                Text("Submit Rating")
+            }
+        }
+    } else if (submitted) {
+        Text(
+            text = "Thank you for rating this campsite!",
+            color = AppGreen,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+        )
+    }
+}
+
+
+

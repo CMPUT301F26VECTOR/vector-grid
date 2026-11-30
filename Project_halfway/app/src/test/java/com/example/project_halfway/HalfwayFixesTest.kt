@@ -78,6 +78,19 @@ class HalfwayFixesTest {
         assertEquals(4.75, copy.getAverageRating(), 0.0001)
     }
 
+    @Test
+    fun averageRating_updatesWhenNewRatingIsSubmitted() {
+        val initialCampsite = campsite(ratings = listOf(4.0))
+        assertEquals(4.0, initialCampsite.getAverageRating(), 0.0001)
+
+        val newRating = 5.0
+        val updatedRatings = initialCampsite.getRatings() + newRating
+        val updatedCampsite = campsite(ratings = updatedRatings)
+
+        assertEquals(2, updatedCampsite.getRatingCount())
+        assertEquals(4.5, updatedCampsite.getAverageRating(), 0.0001)
+    }
+
     // US 02.01.04: editing a campsite
 
     @Test
@@ -168,6 +181,14 @@ class HalfwayFixesTest {
         assertEquals("Reserved: 2026-11-12 to 2026-11-14", WaitlistHelper.reservedText(copy))
     }
 
+    @Test
+    fun reservation_rulesAgreedSurvivesSavingAndLoading() {
+        val r = Reservation("", "e1", "lot1", "camp1", "2026-11-12", "2026-11-14", 99L, rulesAgreed = true)
+        val copy = Reservation.fromMap("res1", Reservation.toMap(r))
+        assertTrue(copy.rulesAgreed)
+        assertEquals(r.copy(id = "res1"), copy)
+    }
+
     // US 02.05.01: winners and non-winners are notified
 
     @Test
@@ -215,4 +236,6 @@ class HalfwayFixesTest {
         val lottery = Lottery("x", "camp1", day("2026-11-01"), day("2026-11-21"))
         assertEquals("Nov 1 to Nov 21, 2026", lotteryLabel(lottery, ZoneId.of("UTC")))
     }
+
 }
+
