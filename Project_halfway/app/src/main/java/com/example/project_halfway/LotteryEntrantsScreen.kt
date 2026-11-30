@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.dp
 // The owner can pick any of the campsite's lotteries (LotteryPicker); the
 // newest one shows first.
 //
-// Outstanding issues: none known.
+// Outstanding issues: the automatic draw runs when the owner signs in or opens
+// this screen after registration closes; there is no server timer.
 
 /**
  * Loads every lottery for a campsite and shows the newest one first; when the
@@ -208,9 +209,11 @@ fun lotteryLabel(lottery: Lottery, zone: ZoneId = ZoneId.systemDefault()): Strin
  * Shows the WAITLIST and WINNERS tabs from the mockup.
  * Does not talk to Firestore, so it can be tested on its own.
  *
+ * @param lottery the lottery being shown
  * @param waitlistNames names of everyone who joined the waitlist
  * @param winnerNames names of the entrants the draw picked
  * @param isDrawn true once the draw has happened
+ * @param winnerStatuses each winner's offer status, in the same order as winnerNames (US 01.04.03)
  */
 @Composable
 fun LotteryEntrantsList(

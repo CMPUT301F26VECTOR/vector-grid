@@ -172,12 +172,12 @@ fun BookedDatesCalendar(
             .background(AppGreen)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(start = 8.dp, end = 16.dp, bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     ) {
         GreenScreenHeader(title = "Booked Dates", onBackClick = onBackClick)
         Spacer(Modifier.height(HeaderGap))
 
-        WhitePanel(modifier = Modifier.padding(start = 8.dp).weight(1f), scrollable = true) {
+        WhitePanel(modifier = Modifier.weight(1f), scrollable = true) {
             Text(campsiteName, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
 

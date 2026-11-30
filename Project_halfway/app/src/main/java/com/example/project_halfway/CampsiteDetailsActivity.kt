@@ -24,7 +24,7 @@ import com.example.project_halfway.ui.theme.Project_halfwayTheme
 
 /**
  * Opens one campsite's details in its own screen. It is started after the
- * entrant scans the campsite's QR code (see QrScanner).
+ * entrant scans the campsite's QR code (see ScanQrScreen).
  *
  * How to start it: use an Intent and put the campsite id in "campsiteId".
  *
@@ -57,10 +57,11 @@ class CampsiteDetailsActivity : ComponentActivity() {
         setContent {
             Project_halfwayTheme {
                 var campsite by remember { mutableStateOf<CampsiteModel?>(null) }
+                var missing by remember { mutableStateOf(false) }
 
                 LaunchedEffect(campsiteId) {
                     if (campsiteId != "") {
-                        CampsiteRepository.getById(campsiteId) { campsite = it }
+                        CampsiteRepository.getById(campsiteId, onMissing = { missing = true }) { campsite = it }
                     }
                 }
 
@@ -77,6 +78,8 @@ class CampsiteDetailsActivity : ComponentActivity() {
                         var text = "Loading..."
                         if (campsiteId == "") {
                             text = "No campsite in this QR code"
+                        } else if (missing) {
+                            text = "This campsite is no longer available, or it could not be loaded."
                         }
                         Text(text, color = Color.White)
                         Button(onClick = { finish() }, colors = whiteButtonColors(), modifier = Modifier.padding(top = 12.dp)) {
@@ -89,7 +92,15 @@ class CampsiteDetailsActivity : ComponentActivity() {
                         isLotteryActive = true,
                         onBackClick = { finish() },
                         onJoinClick = {},
-                        actionArea = { LotterySection(loaded.getId()) }
+                        actionArea = {
+                            Column {
+                                LotterySection(loaded.getId())
+                                RatingSection(
+                                    loaded.getId(),
+                                    onRated = { CampsiteRepository.getById(loaded.getId()) { campsite = it } }
+                                )
+                            }
+                        }
                     )
                 }
             }

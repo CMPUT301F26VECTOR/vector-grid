@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,36 +110,63 @@ class OwnerReservationsScreenTest {
         assertTrue(pressed)
     }
 
-    //US 02.08.01: As a campsite owner, I want to reject a reservation.
-
     @Test
-    fun ownerCanClickRejectButtonOnActiveReservation() {
-        var rejectedId: String? = null
-        val row = OwnerReservationRow(
-            reservation = Reservation(
-                id = "res123",
-                entrantId = "e1",
-                lotteryId = "l1",
-                campsiteId = "c1",
-                startDate = "2026-07-20",
-                endDate = "2026-07-22",
-                createdAt = 1L,
-                status = Reservation.STATUS_ACTIVE
-            ),
-            entrantName = "Alex Smith",
-            campsiteName = "Site 56A"
-        )
-
+    fun rejectingMovesTheReservationToTheCancelledTab() {
+        val stay = row("r1", "Alex Smith", "2099-07-20", "2099-07-22")
+        var current = listOf(stay)
+        var rejected: List<String> = emptyList()
         composeRule.setContent {
-            OwnerReservationsList(
-                rows = listOf(row),
-                today = "2026-07-15",
-                onReject = { rId, _, _ -> rejectedId = rId }
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(current) },
+                reject = { reservationId, entrantId, campsiteId, onDone ->
+                    rejected = listOf(reservationId, entrantId, campsiteId)
+                    current = listOf(
+                        stay.copy(reservation = stay.reservation.copy(status = Reservation.STATUS_REJECTED, cancelledAt = 1_780_000_000_000L))
+                    )
+                    onDone(true)
+                }
             )
         }
 
-        // Click the Reject button on the card
-        composeRule.onNodeWithTag("reject_button_res123").performClick()
-        assertEquals("res123", rejectedId)
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_confirm").performClick()
+        composeRule.onNodeWithTag("reservation_card_r1").assertDoesNotExist()
+        composeRule.onNodeWithTag("reservations_tab_cancelled").performClick()
+        composeRule.onNodeWithText("Rejected by owner").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf("r1", "e_r1", "c1"), rejected) }
+    }
+
+    @Test
+    fun aFailedRejectIsReportedAndTheReservationStays() {
+        composeRule.setContent {
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(listOf(row("r1", "Alex Smith", "2099-07-20", "2099-07-22"))) },
+                reject = { _, _, _, onDone -> onDone(false) }
+            )
+        }
+
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_confirm").performClick()
+        composeRule.onNodeWithTag("reservations_message").assertIsDisplayed()
+        composeRule.onNodeWithTag("reservation_card_r1").assertIsDisplayed()
+    }
+
+    @Test
+    fun keepingAReservationRejectsNothing() {
+        var rejected = false
+        composeRule.setContent {
+            OwnerReservationsScreen(
+                ownerId = "owner1",
+                loadReservations = { _, onResult -> onResult(listOf(row("r1", "Alex Smith", "2099-07-20", "2099-07-22"))) },
+                reject = { _, _, _, _ -> rejected = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("reject_button_r1").performClick()
+        composeRule.onNodeWithTag("reject_cancel").performClick()
+        composeRule.onNodeWithTag("reservation_card_r1").assertIsDisplayed()
+        composeRule.runOnIdle { assertTrue(!rejected) }
     }
 }

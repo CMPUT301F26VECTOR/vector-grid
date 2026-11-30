@@ -1,23 +1,24 @@
 package com.example.project_halfway
 
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
 
 /**
  * Saves and loads campsites in the Firestore "campsites" collection.
- * Uses the shared connection in FirebaseSecurity.
+ * Saving, moving the pin and getByOwner use the owner's login (ownerDb), so they
+ * work on a phone where no entrant has signed in. getAll and getById use the
+ * entrant's login unless the caller passes another one.
  *
  * Used for US 02.01.01 (register a campsite), US 02.03.01 (owner's campsites)
  * and the entrant browse and search stories.
  *
- * Outstanding issues: no delete yet, and the only update is updateLocation; only save and getAll report
- * failures, the other loads just print them; getById gives no answer if the
- * id doesn't exist; not tested against the real database.
+ * Outstanding issues: not tested against the real database.
  */
 object CampsiteRepository {
 
-    // The "campsites" collection in Firestore (like a drawer of campsite folders).
-    private fun campsites() = FirebaseSecurity.db.collection("campsites")
+    // The "campsites" collection in Firestore (like a drawer of campsite folders), as the owner.
+    private fun ownerCampsites() = FirebaseSecurity.ownerDb.collection("campsites")
 
     /**
      * Saves one campsite. A campsite with no id gets a new one from Firestore.
@@ -27,10 +28,11 @@ object CampsiteRepository {
      * It is optional, so older calls like save(campsite) still work.
      */
     fun save(campsite: CampsiteModel, onDone: (Boolean) -> Unit = {}) {
-        val document = if (campsite.getId() == "") campsites().document() else campsites().document(campsite.getId())
+        val document = if (campsite.getId() == "") ownerCampsites().document() else ownerCampsites().document(campsite.getId())
 
-        // merge keeps any other fields already on the document
-        document.set(toMap(campsite), SetOptions.merge())
+        // merge keeps any other fields already on the document. An edit leaves the ratings
+        // out, so ones given while the form was open aren't lost.
+        document.set(fieldsToSave(campsite), SetOptions.merge())
             .addOnSuccessListener {
                 println("Saved campsite ${document.id}")
                 onDone(true)
@@ -42,6 +44,16 @@ object CampsiteRepository {
     }
 
     /**
+     * The fields to write: all of them for a new campsite, and everything but the
+     * ratings for one that is already saved.
+     *
+     * @param campsite the campsite to save
+     * @return field name -> value
+     */
+    fun fieldsToSave(campsite: CampsiteModel): Map<String, Any> =
+        if (campsite.getId() == "") toMap(campsite) else toMap(campsite) - "ratings"
+
+    /**
      * Loads every campsite. Firestore answers later, so we pass in what to do with the list.
      *
      * onFailure comes first on purpose: a block written after the brackets,
@@ -49,10 +61,15 @@ object CampsiteRepository {
      * written that way still mean onResult.
      *
      * @param onFailure gets Firestore's error message if loading fails; optional
+     * @param db the session to load with; the entrant's by default
      * @param onResult gets every campsite; not called if loading fails
      */
-    fun getAll(onFailure: (String) -> Unit = {}, onResult: (List<CampsiteModel>) -> Unit) {
-        campsites().get()
+    fun getAll(
+        onFailure: (String) -> Unit = {},
+        db: FirebaseFirestore = FirebaseSecurity.db,
+        onResult: (List<CampsiteModel>) -> Unit
+    ) {
+        db.collection("campsites").get()
             .addOnSuccessListener { result ->
                 val list = mutableListOf<CampsiteModel>()
                 for (document in result.documents) {
@@ -73,10 +90,11 @@ object CampsiteRepository {
      * Loads only the campsites that belong to one owner (for "my campsites").
      *
      * @param ownerId the owner's user id
+     * @param onFailure called if loading fails; optional
      * @param onResult gets that owner's campsites; not called if loading fails
      */
-    fun getByOwner(ownerId: String, onResult: (List<CampsiteModel>) -> Unit) {
-        campsites().whereEqualTo("ownerId", ownerId).get()
+    fun getByOwner(ownerId: String, onFailure: () -> Unit = {}, onResult: (List<CampsiteModel>) -> Unit) {
+        ownerCampsites().whereEqualTo("ownerId", ownerId).get()
             .addOnSuccessListener { result ->
                 val list = mutableListOf<CampsiteModel>()
                 for (document in result.documents) {
@@ -87,26 +105,40 @@ object CampsiteRepository {
                 }
                 onResult(list)
             }
-            .addOnFailureListener { println("Load failed: ${it.message}") }
+            .addOnFailureListener {
+                println("Load failed: ${it.message}")
+                onFailure()
+            }
     }
 
     /**
      * Loads one campsite by its id.
      *
      * @param id the campsite's Firestore document id
-     * @param onResult gets the campsite; not called if it doesn't exist or loading fails
+     * @param db the session to load with; the entrant's by default
+     * @param onMissing called if it doesn't exist or loading fails; optional
+     * @param onResult gets the campsite
      */
-    fun getById(id: String, onResult: (CampsiteModel) -> Unit) {
-        campsites().document(id).get()
+    fun getById(
+        id: String,
+        db: FirebaseFirestore = FirebaseSecurity.db,
+        onMissing: () -> Unit = {},
+        onResult: (CampsiteModel) -> Unit
+    ) {
+        db.collection("campsites").document(id).get()
             .addOnSuccessListener { document ->
                 val data = document.data
                 if (data != null) {
                     onResult(fromMap(document.id, data))
                 } else {
                     println("No campsite with id $id")
+                    onMissing()
                 }
             }
-            .addOnFailureListener { println("Load failed: ${it.message}") }
+            .addOnFailureListener {
+                println("Load failed: ${it.message}")
+                onMissing()
+            }
     }
 
     /**
@@ -119,7 +151,7 @@ object CampsiteRepository {
      * @param onDone gets true once Firestore has saved it, or false if it failed
      */
     fun updateLocation(id: String, latitude: Double, longitude: Double, onDone: (Boolean) -> Unit) {
-        campsites().document(id)
+        ownerCampsites().document(id)
             .update(mapOf("latitude" to latitude, "longitude" to longitude))
             .addOnSuccessListener { onDone(true) }
             .addOnFailureListener {
@@ -152,7 +184,8 @@ object CampsiteRepository {
             "imageUrl" to c.getImageUrl(),
             "availableDateRanges" to c.getAvailableDateRanges(),
             "tags" to c.getTags(),
-            "ratings" to c.getRatings()
+            "ratings" to c.getRatings(),
+            "rules" to c.getFinalRules()
         )
     }
 
@@ -182,7 +215,8 @@ object CampsiteRepository {
             pricePerNight = number(m, "pricePerNight"),
             availableDateRanges = dateRanges(m, "availableDateRanges"),
             tags = textList(m, "tags"),
-            ratings = numberList(m, "ratings")
+            ratings = numberList(m, "ratings"),
+            rules = text(m, "rules")
         )
     }
 

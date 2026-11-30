@@ -58,8 +58,8 @@ import androidx.compose.ui.platform.LocalContext
  * "No location yet" on its details.
  *
  * The optional image (US 02.01.02): Upload image opens the phone's photo
- * picker, the picture is uploaded with CampsiteImageUploader, and its link is
- * saved on the campsite. Remove takes the image off the campsite.
+ * picker, the picture is uploaded to Firebase Storage as the owner, and its
+ * link is saved on the campsite. Remove takes the image off the campsite.
  *
  * Only the owner who registered a campsite can save changes to it
  * (US 02.01.03, checked with CampsiteForm.canEdit).
@@ -83,15 +83,15 @@ import androidx.compose.ui.platform.LocalContext
  * @param onBackClick called when the back arrow is pressed; null shows no arrow
  * @param existing the campsite to edit, or null to register a new one
  * @param onSaved called with the saved campsite after an edit is saved
- * @param uploadImage uploads a picked picture and gives back its link (or null);
- * CampsiteImageUploader.upload by default, and replaced in tests
+ * @param save saves a campsite and says whether it worked; Firestore by default, replaced in tests
  */
 @Composable
 fun RegisterCampsiteScreen(
     ownerId: String = "",
     onBackClick: (() -> Unit)? = null,
     existing: CampsiteModel? = null,
-    onSaved: (CampsiteModel) -> Unit = {}
+    onSaved: (CampsiteModel) -> Unit = {},
+    save: (CampsiteModel, (Boolean) -> Unit) -> Unit = CampsiteRepository::save
 ) {
     // The form starts empty for a new campsite, or filled in when editing
     val start = remember(existing) { existing?.let { CampsiteForm.fromCampsite(it) } ?: CampsiteForm() }
@@ -121,6 +121,8 @@ fun RegisterCampsiteScreen(
 
     // Message shown under the Save button (an error, "Saving..." or "Listing created")
     var message by remember { mutableStateOf("") }
+    // true while saving and once a new campsite is made, so one press makes one campsite
+    var saveLocked by remember { mutableStateOf(false) }
     var imageUploading by remember { mutableStateOf(false) }
     var imageMessage by remember { mutableStateOf("") }
     var imageURL by remember (existing){
@@ -198,16 +200,34 @@ fun RegisterCampsiteScreen(
             FormField("Tags, separated by commas", tags, { tags = it }, "tags_field")
             FormField("Price per night ($)", price, { price = it }, "price_field", KeyboardType.Decimal)
             Spacer(modifier = Modifier.height(12.dp))
-            PanelLabel("Campsite Image")
+            PanelLabel("Campsite image (optional)")
+            if (imageURL.isNotEmpty()) {
+                Text("Image added", color = AppGreen, modifier = Modifier.testTag("image_added_text"))
+                CampsiteImage(url = imageURL, modifier = Modifier.padding(top = 4.dp))
+            } else {
+                Text("No image yet.", color = Color.Gray, modifier = Modifier.testTag("no_image_text"))
+            }
             Button(
                 onClick = {imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},
                 enabled  = !imageUploading,
                 colors = greenButtonColors(),
-                modifier = Modifier.testTag("UploadImage")
+                modifier = Modifier.testTag("upload_image_button")
             ){
-              Text(if (imageUploading) "uploading.."
-                  else "Upload Image"
+              Text(
+                  when {
+                      imageUploading -> "Uploading..."
+                      imageURL.isNotEmpty() -> "Change Image"
+                      else -> "Upload Image"
+                  }
               )
+            }
+            if (imageURL.isNotEmpty() && !imageUploading) {
+                TextButton(
+                    onClick = { imageURL = ""; imageMessage = "" },
+                    modifier = Modifier.testTag("remove_image_button")
+                ) {
+                    Text("Remove image", color = AppGreen)
+                }
             }
             if (imageMessage.isNotBlank()){
                 Text(text = imageMessage,
@@ -268,6 +288,7 @@ fun RegisterCampsiteScreen(
         Spacer(modifier = Modifier.height(12.dp))
         Button(
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("save_button"),
+            enabled = !saveLocked,
             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AppGreen),
             onClick = {
                 val form = CampsiteForm(
@@ -283,7 +304,7 @@ fun RegisterCampsiteScreen(
                     latitude = latitude,
                     longitude = longitude,
                     availableDates = availableDates,
-                    //imageUrl = imageUrl,
+                    imageUrl = imageURL,
                     rules = rules
                 )
                 val error = form.firstError()
@@ -293,11 +314,16 @@ fun RegisterCampsiteScreen(
                 } else if (ownerId.isBlank()) {
                     // Without an owner id the campsite would never show in "My Campsites"
                     message = "Please sign in as a campsite owner first."
+                } else if (existing != null && !CampsiteForm.canEdit(existing, ownerId)) {
+                    message = "You can only edit your own campsites."
+                } else if (imageUploading) {
+                    message = "Please wait for the image to finish uploading."
                 } else {
                     message = "Saving..."
-                    //val campsite = form.toCampsite(ownerId, existing)
-                    val campsite = form.toCampsite(ownerId = ownerId,existing=existing,imageUrl = imageURL)
-                    CampsiteRepository.save(campsite) { worked ->
+                    saveLocked = true
+                    val campsite = form.toCampsite(ownerId, existing)
+                    save(campsite) { worked ->
+                        saveLocked = worked && existing == null
                         if (!worked) {
                             message = "Could not save, please try again."
                         } else if (existing == null) {

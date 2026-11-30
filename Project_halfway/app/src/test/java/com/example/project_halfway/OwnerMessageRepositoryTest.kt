@@ -8,11 +8,10 @@ class OwnerMessageRepositoryTest {
 
     @Test
     fun toMap_savesEveryFieldAndTrimsTheText() {
-        val message = OwnerMessage("", "res1", "camp1", "entrant1", "  Hello owner  ", 5L)
-        val map = OwnerMessageRepository.toMap(message)
+        val message = Message("", "res1", "entrant1", "  Hello owner  ", 5L)
+        val map = MessageRepository.toMap(message)
         assertEquals("res1", map["reservationId"])
-        assertEquals("camp1", map["campsiteId"])
-        assertEquals("entrant1", map["entrantId"])
+        assertEquals("entrant1", map["senderId"])
         assertEquals("Hello owner", map["text"])
         assertEquals(5L, map["createdAt"])
     }
@@ -21,25 +20,28 @@ class OwnerMessageRepositoryTest {
     fun fromMap_buildsTheMessageBack() {
         val map = mapOf<String, Any>(
             "reservationId" to "res1",
-            "campsiteId" to "camp1",
-            "entrantId" to "entrant1",
+            "senderId" to "entrant1",
             "text" to "Hello owner",
             "createdAt" to 5L
         )
-        val message = OwnerMessageRepository.fromMap("doc1", map)
+        val message = MessageRepository.fromMap("doc1", map)
         assertEquals("doc1", message.id)
         assertEquals("res1", message.reservationId)
-        assertEquals("camp1", message.campsiteId)
-        assertEquals("entrant1", message.entrantId)
+        assertEquals("entrant1", message.senderId)
         assertEquals("Hello owner", message.text)
         assertEquals(5L, message.createdAt)
     }
 
     @Test
     fun fromMap_missingValuesBecomeBlanksAndZero() {
-        val message = OwnerMessageRepository.fromMap("doc2", emptyMap())
+        val message = MessageRepository.fromMap("doc2", emptyMap())
         assertEquals("", message.text)
-        assertEquals("", message.campsiteId)
+        assertEquals("", message.senderId)
         assertEquals(0L, message.createdAt)
+    }
+
+    @Test
+    fun fromMap_readsTheSenderOfAnOlderMessage() {
+        assertEquals("entrant1", MessageRepository.fromMap("doc3", mapOf("entrantId" to "entrant1")).senderId)
     }
 }

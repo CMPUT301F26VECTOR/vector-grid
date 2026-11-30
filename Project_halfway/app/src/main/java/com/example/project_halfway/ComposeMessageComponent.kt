@@ -16,47 +16,49 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 /**
- * A box where the entrant writes a message to the campsite owner about a
- * reservation, with a Send button (US 01.14.01).
+ * A box where the entrant or the campsite owner writes a message about a
+ * reservation, with a Send button (US 01.14.01, 02.12.01).
  *
- * [entrantId] and [send] have defaults that use Firebase, so tests can pass a
- * fake [send] and need no Firebase.
+ * [senderId] and [send] have defaults that use Firebase, so tests can pass fakes.
+ *
+ * Outstanding issues: none known.
  *
  * @param reservationId the reservation the message is about
- * @param campsiteId the campsite the reservation is for
- * @param entrantId id of the signed-in entrant
+ * @param isOwner true when the campsite owner is writing
+ * @param senderId who is writing: the reservation's id for an owner, or the signed-in entrant's id
  * @param send saves the message and reports true or false when it is done
  */
 @Composable
-fun MessageOwnerSection(
+fun ComposeMessageComponent(
     reservationId: String,
-    campsiteId: String,
-    entrantId: String = FirebaseSecurity.auth.currentUser?.uid ?: "",
-    send: (OwnerMessage, (Boolean) -> Unit) -> Unit = { message, onDone ->
-        OwnerMessageRepository.save(message, onDone)
+    isOwner: Boolean,
+    senderId: String = if (isOwner) reservationId else FirebaseSecurity.auth.currentUser?.uid ?: "",
+    send: (Message, (Boolean) -> Unit) -> Unit = { message, onDone ->
+        MessageRepository.save(message, onDone)
     }
 ) {
     var text by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    // true until Firestore answers, so one press sends it once
+    var sending by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text("Message the owner")
+        Text(if (isOwner) "Message campsite booker" else "Message campsite owner")
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth().testTag("message_text")
         )
-        Text("${text.length}/${OwnerMessage.MAX_LENGTH}")
+        Text("${text.length}/${Message.MAX_LENGTH}")
         Button(
             onClick = {
-                if (entrantId.isBlank()) {
+                if (senderId.isBlank()) {
                     status = "Please sign in first"
                     return@Button
                 }
-                val message = OwnerMessage(
+                val message = Message(
                     reservationId = reservationId,
-                    campsiteId = campsiteId,
-                    entrantId = entrantId,
+                    senderId = senderId,
                     text = text,
                     createdAt = System.currentTimeMillis()
                 )
@@ -66,7 +68,9 @@ fun MessageOwnerSection(
                     return@Button
                 }
                 status = "Sending..."
+                sending = true
                 send(message) { worked ->
+                    sending = false
                     if (worked) {
                         text = ""
                         status = "Message sent"
@@ -75,6 +79,7 @@ fun MessageOwnerSection(
                     }
                 }
             },
+            enabled = !sending,
             modifier = Modifier.fillMaxWidth().testTag("message_send")
         ) { Text("Send message") }
         if (status.isNotEmpty()) {

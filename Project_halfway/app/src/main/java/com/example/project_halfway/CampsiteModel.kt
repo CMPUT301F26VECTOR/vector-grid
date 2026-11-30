@@ -158,6 +158,7 @@ class CampsiteModel (
         return if (rules.isNotBlank()) rules else DEFAULT_CAMPSITE_RULES
     }
 
+    /** Returns the rules the owner typed, or "" if they typed none. Used for saving and editing. */
     fun getFinalRules(): String = rules
 
     /**

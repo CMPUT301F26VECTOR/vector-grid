@@ -18,21 +18,31 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Displays the current entrant's active and past reservations in a scrollable tab.
+ * Displays the entrant's active reservations (US 01.06.01) and lets them cancel
+ * one (US 01.07.01).
  *
- * - Fetches reservations for the signed-in entrant and splits them into active and
- *   past lists using today's date (`yyyy-MM-dd`).
- * - Loads associated campsite names, locations, and data for display across cards and
- *   the details dialog.
- * - Supports opening ReservationDetails for any reservation and cancelling active
- *   reservations through CancellationConfirmationDialog and
- *   ReservationRepository.cancelReservation (US 01.07.01).
- * - Shows status feedback for sign-in state, loading progress, empty lists, and
- *   cancellation outcomes.
+ * Outstanding issues: a card doesn't show the campsite's location and can't be
+ * opened for more details (US 01.06.01), and past stays aren't listed (US 01.06.02).
+ *
+ * @param entrantId the signed in entrant's id, or "" if nobody is signed in
+ * @param loadReservations loads the entrant's reservations; Firestore by default, replaced in tests
+ * @param loadCampsite loads one campsite; Firestore by default, replaced in tests
+ * @param cancel cancels a reservation (its id and the entrant's) and says whether it
+ * worked; Firestore by default, replaced in tests
  */
 @Composable
-fun ActiveReservationsTab() {
-    val entrantId = FirebaseSecurity.auth.currentUser?.uid ?: ""
+fun ActiveReservationsTab(
+    entrantId: String = FirebaseSecurity.auth.currentUser?.uid ?: "",
+    loadReservations: (String, (List<Reservation>) -> Unit) -> Unit = { id, onResult ->
+        ReservationRepository.getForEntrant(id, onResult)
+    },
+    loadCampsite: (String, (CampsiteModel) -> Unit) -> Unit = { id, onResult ->
+        CampsiteRepository.getById(id, onResult = onResult)
+    },
+    cancel: (String, String, (Boolean) -> Unit) -> Unit = { id, entrant, onDone ->
+        ReservationRepository.cancelReservation(id, entrant, onDone)
+    }
+) {
 
     val activeReservations = remember { mutableStateListOf<Reservation>() }
     val pastReservations = remember { mutableStateListOf<Reservation>() }
@@ -201,9 +211,9 @@ fun ActiveReservationsTab() {
                     cancelling = true
                     message = null
 
-                    ReservationRepository.cancelReservation(
-                        reservationId = reservation.id,
-                        entrantId = entrantId
+                    cancel(
+                        reservation.id,
+                        entrantId
                     ) { success ->
                         cancelling = false
 

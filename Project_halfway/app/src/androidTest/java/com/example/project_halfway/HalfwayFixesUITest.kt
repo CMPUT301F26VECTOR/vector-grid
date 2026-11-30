@@ -115,7 +115,7 @@ class HalfwayFixesUITest {
     fun winnerWithoutReservation_seesReserveButton() {
         var pressed = false
         composeRule.setContent {
-            LotteryResultCard("Site 7", LotteryResultNotification.WON_MESSAGE, true, null) { pressed = true }
+            LotteryResultCard("Site 7", LotteryResultNotification.WON_MESSAGE, true, null, onReserve = { pressed = true })
         }
         composeRule.onNodeWithTag("result_status").assertTextEquals("You won!")
         composeRule.onNodeWithTag("reserve_button").performClick()

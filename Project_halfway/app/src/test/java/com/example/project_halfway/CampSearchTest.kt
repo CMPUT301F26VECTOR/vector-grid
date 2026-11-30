@@ -5,6 +5,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
 
+/**
+ * Unit tests for searching and filtering campsites (US 01.01.01, 01.01.02).
+ */
 class CampSearchTest {
 
     private fun createCampsite(
@@ -223,4 +226,47 @@ class CampSearchTest {
         assertEquals("Pine Forest", finalResults[0].getCampsiteName())
     }
 
+    @Test
+    fun searchCampsites_ignoresCase_andBlankKeepsEverything() {
+        val campsites = listOf(
+            createCampsite("Lakeview", "Pine Campground", "Banff, Alberta", 4),
+            createCampsite("Site 56A", "Whistlers", "Jasper, Alberta", 8)
+        )
+        assertEquals(listOf("Site 56A"), CampSearch().searchCampsites(campsites, "wHiStLeRs").map { it.getCampsiteName() })
+        assertEquals(2, CampSearch().searchCampsites(campsites, "").size)
+    }
+
+    @Test
+    fun filterCampsites_guestBoundary_andNoFilters() {
+        val campsites = listOf(createCampsite("Lakeview", "Pine Campground", "Banff", 4))
+        assertEquals(1, CampSearch().filterCampsites(campsites, "", 4).size)
+        assertEquals(0, CampSearch().filterCampsites(campsites, "", 5).size)
+        assertEquals(1, CampSearch().filterCampsites(campsites, "  ", null).size)
+    }
+
+    @Test
+    fun filterByDates_staysOneNightTooLongOrAcrossAGap_dontMatch() {
+        val campsite = createCampsite(
+            "Lakeview", "Pine Campground", "Banff", 4,
+            listOf(
+                mapOf("start" to "2027-05-01", "end" to "2027-05-03"),
+                mapOf("start" to "2027-05-08", "end" to "2027-05-10")
+            )
+        )
+        fun matches(from: String, to: String) =
+            CampSearch().filterByDates(listOf(campsite), LocalDate.parse(from), LocalDate.parse(to)).size
+
+        assertEquals(1, matches("2027-05-08", "2027-05-10"))
+        assertEquals(0, matches("2027-05-01", "2027-05-04"))
+        assertEquals(0, matches("2027-05-02", "2027-05-09"))
+    }
+
+    @Test
+    fun filterByDates_withNoAvailableDates_matchesNothing() {
+        val campsite = createCampsite("Lakeview", "Pine Campground", "Banff", 4)
+        assertEquals(
+            0,
+            CampSearch().filterByDates(listOf(campsite), LocalDate.parse("2027-05-01"), LocalDate.parse("2027-05-02")).size
+        )
+    }
 }

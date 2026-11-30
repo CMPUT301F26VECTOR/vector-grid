@@ -5,7 +5,7 @@ package com.example.project_halfway
  *
  * What it checks:
  * - The name is not empty.
- * - The email looks like something@something.something, if it is filled in.
+ * - The email looks like something@something.something with one @, if it is filled in.
  * - The phone number has 10 digits, if it is filled in.
  *
  * Email and phone are optional because a new device sign-in starts with them blank.
@@ -46,23 +46,24 @@ object ProfileValidator {
    /**
      * Checks that an email looks right.
      *
-     * It needs something before the @, and a dot with something on both sides
-     * after it, with no spaces. For example a@b.com works but a@b doesn't.
+     * It needs exactly one @ with something before it, and a dot with something
+     * on both sides after it, with no spaces. For example a@b.com works but a@b
+     * and a@@b.ca don't. The parts between dots can't be empty, so a@b..ca and
+     * a@.b.ca don't work either.
      *
      * @param email the email to check
      * @return true if it looks like an email
      */
     fun isValidEmail(email: String): Boolean {
-        if (email.contains(" ")) {
+        if (email.any { it.isWhitespace() }) {
             return false
         }
-        val atIndex = email.indexOf("@")
-        if (atIndex < 1) {
+        val parts = email.split("@")
+        if (parts.size != 2 || parts[0].isEmpty()) {
             return false
         }
-        val domain = email.substring(atIndex + 1)
-        val dotIndex = domain.lastIndexOf(".")
-        return dotIndex > 0 && dotIndex < domain.length - 1
+        val domainParts = parts[1].split(".")
+        return domainParts.size >= 2 && domainParts.none { it.isEmpty() }
     }
 
      /**

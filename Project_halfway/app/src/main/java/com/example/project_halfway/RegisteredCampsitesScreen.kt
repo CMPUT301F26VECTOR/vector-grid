@@ -22,31 +22,43 @@ import androidx.compose.ui.unit.dp
  * Loads the owner's campsites from Firestore with CampsiteRepository and
  * shows them with RegisteredCampsitesList.
  *
- * Outstanding issues: there is no loading message, so the screen looks empty
- * until Firestore answers. The + button from the mockup is not built yet.
+ * Outstanding issues: the + button from the mockup is not built yet.
  * The ownerId has to be passed in by the screen that opens this one.
  *
  * @param ownerId user id of the signed in campsite owner
  * @param onCampsiteClick called with the campsite the owner taps; the screen
  * that shows this list decides what opens (OwnerScreens opens its details)
+ * @param loadCampsites loads the owner's campsites, or says it failed; Firestore by default, replaced in tests
  */
 @Composable
 fun RegisteredCampsitesScreen(
     ownerId: String = "",
-    onCampsiteClick: (CampsiteModel) -> Unit = {}
+    onCampsiteClick: (CampsiteModel) -> Unit = {},
+    loadCampsites: (String, () -> Unit, (List<CampsiteModel>) -> Unit) -> Unit = { id, onFailure, onResult ->
+        CampsiteRepository.getByOwner(id, onFailure, onResult)
+    }
 ) {
+
+    // "Loading..." or an error, shown instead of the list
+    var status by remember(ownerId) { mutableStateOf("Loading your campsites...") }
 
     // The campsites we have loaded so far (empty until Firestore answers)
     var campsites by remember { mutableStateOf(listOf<CampsiteModel>()) }
 
     // Runs once when the screen opens: ask the repository for this owner's campsites
     LaunchedEffect(ownerId) {
-        CampsiteRepository.getByOwner(ownerId) { result ->
-            campsites = result
-        }
+        loadCampsites(
+            ownerId,
+            { status = "Could not load your campsites. Check your connection and try again." },
+            { result -> campsites = result; status = "" }
+        )
     }
 
-    RegisteredCampsitesList(campsites, onCampsiteClick)
+    if (status != "") {
+        Text(status, modifier = Modifier.padding(16.dp).testTag("campsites_status"))
+    } else {
+        RegisteredCampsitesList(campsites, onCampsiteClick)
+    }
 }
 
 /**

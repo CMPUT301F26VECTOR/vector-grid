@@ -99,11 +99,15 @@ import com.google.firebase.auth.FirebaseAuth
  *
  * @param onExit called when SIGNOUT is pressed
  * @param onBrowseClick called when the Browse Campsites card is pressed
+ * @param adminActing true when an admin uses this screen with their admin account
+ * (US 03.11.01): Delete Profile is hidden, because it would delete the admin
+ * account, and Signout becomes Back to Admin
  */
 @Composable
 fun EntrantHomeScreenUI(
     onExit: () -> Unit,
-    onBrowseClick: () -> Unit = {}
+    onBrowseClick: () -> Unit = {},
+    adminActing: Boolean = false
 ) {
     var emailEdited by remember { mutableStateOf("") }
     var PNedited by remember { mutableStateOf("") }
@@ -396,16 +400,12 @@ fun EntrantHomeScreenUI(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Parneet: card for scanning a campsite's QR code (US 01.12.01)
+        // Card for scanning a campsite's QR code (US 01.12.01, US 02.02.01)
         HomeCard(
             icon = Icons.Outlined.QrCodeScanner,
             title = "Scan QR Code",
-            subtitle = "Scan a campsite poster to see its details",
-            onClick = {
-                QrScanner.scanAndOpen(context) { error ->
-                    Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
-                }
-            }
+            subtitle = "Scan a campsite poster or import its QR code image",
+            onClick = { context.startActivity(Intent(context, ScanQrActivity::class.java)) }
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -422,6 +422,7 @@ fun EntrantHomeScreenUI(
         Row(modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)){
 
+            if (!adminActing) {
             Button(
                 onClick={
                     openDialog = true
@@ -431,6 +432,7 @@ fun EntrantHomeScreenUI(
             ){
                 Text(text="Delete Profile", fontWeight = FontWeight.Bold)
             }
+            }
             Button(
                 onClick={
                     onExit()
@@ -438,7 +440,7 @@ fun EntrantHomeScreenUI(
                 modifier = Modifier.weight(1f).height(48.dp),
                 colors = whiteButtonColors()
             ){
-                Text(text="Signout", fontWeight = FontWeight.Bold)
+                Text(text = if (adminActing) "Back to Admin" else "Signout", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -465,13 +467,21 @@ private fun DetailLine(label: String, value: String) {
 //"provide me the syntax, dependencies needed for image picker and how to upload, remove
 // and update the profile picture"
 // this part of the code has been implemented with OpenAI ChatGPT 2026-11-11,
+/**
+ * The entrant's profile picture, with buttons to add, change or remove it
+ * (US 01.08.02). Pictures are kept in Storage and the link is saved in "Users".
+ *
+ * Outstanding issues: none known.
+ *
+ * @param uid the signed in entrant's id
+ */
 @Composable
 fun profileImageEntrant(uid:String) {
     //we get the database object
     // since we have the uid we will trace back the entrant database
     val db = FirebaseSecurity.db
     val context = LocalContext.current
-    val firebaseStorage = remember { FirebaseStorage.getInstance() }
+    val firebaseStorage = remember { FirebaseStorage.getInstance(FirebaseSecurity.auth.app) }
     //this variable is added beacuse we need to keep in check if image upload
     //is on going or not
     var Loading by remember { mutableStateOf(false) }
@@ -528,6 +538,10 @@ fun profileImageEntrant(uid:String) {
                             "Profile Image saved successfully!",
                             Toast.LENGTH_LONG
                         ).show()
+                    }.addOnFailureListener {
+                        ImageReference.delete()
+                        Loading = false
+                        Toast.makeText(context, "Image not saved!", Toast.LENGTH_LONG).show()
                     }
 
                 }.addOnFailureListener { ImageReference.delete()
@@ -538,6 +552,9 @@ fun profileImageEntrant(uid:String) {
                     Toast.LENGTH_LONG
                 ).show()
                 }
+            }.addOnFailureListener {
+                Loading = false
+                Toast.makeText(context, "Image not uploaded!", Toast.LENGTH_LONG).show()
             }
 
         }
@@ -594,6 +611,10 @@ fun profileImageEntrant(uid:String) {
                             Toast.LENGTH_LONG
                         ).show()
                         }
+                        .addOnFailureListener {
+                            Loading = false
+                            Toast.makeText(context, "Image not removed!", Toast.LENGTH_LONG).show()
+                        }
                 }
             ){
                 Text(text ="Remove Pic")
@@ -603,6 +624,11 @@ fun profileImageEntrant(uid:String) {
     }
 
 }
+/**
+ * A profile picture loaded from its link.
+ *
+ * @param URL the picture's download link
+ */
 @Composable
 fun ProfileImage(URL:String){
     AsyncImage(
@@ -615,6 +641,7 @@ fun ProfileImage(URL:String){
                 )
 }
 
+/** The icon shown when an entrant has no profile picture. */
 @Composable
 fun defaultIcon(){
     Icon(

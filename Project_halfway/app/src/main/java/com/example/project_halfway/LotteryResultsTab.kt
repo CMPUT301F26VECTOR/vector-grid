@@ -3,10 +3,8 @@ package com.example.project_halfway
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +43,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import java.time.LocalDate
 
 /**
  * The Lottery tab of My Reservations & Entries: the entrant's draw results
@@ -53,12 +52,13 @@ import androidx.compose.ui.text.input.KeyboardType
  * period (US 02.04.04); the reservation is then shown on the card.
  *
  * An entrant with a reservation can also write a message to the campsite
- * owner under it (US 01.14.01, see MessageOwnerSection).
- * The owner can't read the entrant's messages yet; that is the owner's story.
+ * owner from it (US 01.14.01, see MessagingScreen).
+ * The owner can't read the entrant's messages yet; that is the owner's story (US 02.12.01).
  *
  * Supports campsite selection, date availability, offer decline,
  * booking review and reservation confirmation.
  *
+ * Outstanding issues: a winner who cancels can't reserve again for the same win.
  */
 @Composable
 fun LotteryResultsTab() {
@@ -76,6 +76,8 @@ fun LotteryResultsTab() {
     var confirmedReservation by remember { mutableStateOf<Reservation?>(null) }
     // The winning offer the entrant wants to decline (US 01.04.03).
     var declining by remember { mutableStateOf<LotteryResultNotification?>(null) }
+    // The reservation whose messages are open, or null (US 01.14.01)
+    var messagingReservationId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(entrantId) {
         if (entrantId == "") {
@@ -92,7 +94,8 @@ fun LotteryResultsTab() {
                 }
             }
             ReservationRepository.getForEntrant(entrantId) { list ->
-                for (reservation in list) {
+                // An active reservation wins over one that was called off
+                for (reservation in list.sortedBy { !it.isCancelled() }) {
                     reservations[reservation.lotteryId] = reservation
                     CampsiteRepository.getById(reservation.campsiteId) { campsite ->
                         campsiteNames[reservation.campsiteId] =
@@ -102,6 +105,12 @@ fun LotteryResultsTab() {
                 loading = false
             }
         }
+    }
+
+    val messaging = messagingReservationId
+    if (messaging != null) {
+        MessagingScreen(reservationId = messaging, isOwner = false, onBackClick = { messagingReservationId = null })
+        return
     }
 
     Column(
@@ -131,7 +140,13 @@ fun LotteryResultsTab() {
                 // US 01.14.01: an entrant with a reservation can message the owner
                 messageArea = {
                     if (reservation != null && !reservation.isCancelled()) {
-                        MessageOwnerSection(reservation.id, reservation.campsiteId)
+                        Button(
+                            onClick = { messagingReservationId = reservation.id },
+                            colors = greenButtonColors(),
+                            modifier = Modifier.padding(top = 8.dp).testTag("message_button")
+                        ) {
+                            Text("Message Campsite Owner")
+                        }
                     }
                 }
             )
@@ -429,8 +444,8 @@ fun ReserveDatesDialog(
     }
 }
 
-// The calendar itself, made once the lottery is known so it can grey out days
-@OptIn(ExperimentalMaterial3Api::class)
+// Loads the campsite and its reservations, then shows the form; the form needs both to
+// know which days can be picked
 @Composable
 private fun BookingPeriodPicker(
     entrantId: String,
@@ -438,139 +453,147 @@ private fun BookingPeriodPicker(
     onDismiss: () -> Unit,
     onReserved: (Reservation) -> Unit,
     selectedCampsiteId: String = lottery.campsiteId
-
 ) {
-    var campsite by remember { mutableStateOf<CampsiteModel?>(null) }
-    LaunchedEffect(selectedCampsiteId) {
-        CampsiteRepository.getById(selectedCampsiteId) { found ->
-            campsite = found
-        }
-    }
+    var campsite by remember(selectedCampsiteId) { mutableStateOf<CampsiteModel?>(null) }
+    var campsiteFailed by remember(selectedCampsiteId) { mutableStateOf(false) }
     //for us 01.04.01
-    var bookedReservations by remember(selectedCampsiteId) {
-        mutableStateOf<List<Reservation>>(emptyList())
-    }
-    var availabilityLoading by remember(selectedCampsiteId) {
-        mutableStateOf(true)
-    }
-    var availabilityError by remember(selectedCampsiteId) {
-        mutableStateOf(false)
-    }
+    var bookedReservations by remember(selectedCampsiteId) { mutableStateOf<List<Reservation>?>(null) }
+    var availabilityError by remember(selectedCampsiteId) { mutableStateOf(false) }
 
+    LaunchedEffect(selectedCampsiteId) {
+        CampsiteRepository.getById(selectedCampsiteId, onMissing = { campsiteFailed = true }) { found -> campsite = found }
+    }
 
     DisposableEffect(selectedCampsiteId) {
-        availabilityLoading = true
-        availabilityError = false
-
-        val listener = ReservationRepository.listenForCampsiteReservations(
-            selectedCampsiteId
-        ) { found ->
-            if (found == null) {
-                availabilityError = true
-                bookedReservations = emptyList()
-            } else {
-                bookedReservations = found
-                availabilityError = false
-            }
-            availabilityLoading = false
+        val listener = ReservationRepository.listenForCampsiteReservations(selectedCampsiteId) { found ->
+            availabilityError = found == null
+            if (found != null) bookedReservations = found
         }
+        onDispose { listener?.remove() }
+    }
 
-        onDispose {
-            listener?.remove()
+    val loadedCampsite = campsite
+    val loadedReservations = bookedReservations
+    if (loadedCampsite == null || loadedReservations == null || availabilityError) {
+        val failed = campsiteFailed || availabilityError
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Close", color = AppGreen) } }
+        ) {
+            Text(
+                if (failed) "Could not load the dates. Check your connection and try again." else "Loading the dates...",
+                modifier = Modifier.padding(24.dp)
+            )
+        }
+    } else {
+        BookingForm(
+            lottery = lottery,
+            campsite = loadedCampsite,
+            reservations = loadedReservations,
+            entrantId = entrantId,
+            campsiteId = selectedCampsiteId,
+            onDismiss = onDismiss,
+            onReserved = onReserved
+        )
+    }
+}
+
+/**
+ * Reserving a stay, in three steps: the days, then guests and rules, then a review
+ * (US 01.04.01, 01.04.02, 01.05.01, 02.11.01). Each step says what is missing while
+ * its button is off. Does not load anything, so it can be tested on its own.
+ *
+ * Outstanding issues: none known.
+ *
+ * @param lottery the lottery the entrant won
+ * @param campsite the campsite to reserve
+ * @param reservations the campsite's reservations
+ * @param entrantId the winner's id
+ * @param campsiteId the campsite's id
+ * @param onDismiss called when Cancel is pressed
+ * @param onReserved called with the saved reservation
+ * @param today the first day that can be reserved
+ * @param initialStart first day already picked, in milliseconds (midnight UTC), for tests
+ * @param initialEnd last day already picked, in milliseconds (midnight UTC), for tests
+ * @param save saves the reservation, or gives null; Firestore by default, replaced in tests
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BookingForm(
+    lottery: Lottery,
+    campsite: CampsiteModel,
+    reservations: List<Reservation>,
+    entrantId: String,
+    campsiteId: String,
+    onDismiss: () -> Unit,
+    onReserved: (Reservation) -> Unit,
+    today: LocalDate = LocalDate.now(),
+    initialStart: Long? = null,
+    initialEnd: Long? = null,
+    save: (Reservation, (Reservation?) -> Unit) -> Unit = ReservationRepository::save
+) {
+    val ranges = campsite.getAvailableDateRanges()
+
+    val bookable = remember(lottery, ranges, reservations, today) {
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                BookingRules.canPick(lottery, ranges, reservations, utcTimeMillis, today)
         }
     }
 
-
-    val rulesText = campsite?.getRules() ?: DEFAULT_CAMPSITE_RULES
-
-
-    val bookable = remember(lottery, bookedReservations, availabilityLoading, availabilityError) {
-        object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                if (availabilityLoading || availabilityError) return false
-
-                if (!lottery.isBookableDay(utcTimeMillis)) return false
-
-                val selectedDate = CampsiteForm.millisToDate(utcTimeMillis)
-
-                return isDateRangeAvailable(
-                    selectedDate,
-                    selectedDate,
-                    bookedReservations
-                )
-                }
-            }
-        }
-
-
+    // The calendar opens on the first month with a free day, which can be far away
+    val firstFree = remember { BookingRules.firstFreeDay(lottery, ranges, reservations, today) }
     val state = rememberDateRangePickerState(
-        initialDisplayedMonthMillis = if (lottery.bookingStartDate > 0L) lottery.bookingStartDate else null,
+        initialSelectedStartDateMillis = initialStart,
+        initialSelectedEndDateMillis = initialEnd,
+        initialDisplayedMonthMillis = firstFree,
         selectableDates = bookable
     )
-    var rulesAgreed by remember { mutableStateOf(false) }
-
-    //Guest count for US 01.05.01
-    var guests by remember { mutableStateOf("1") }
-    val guestCount = guests.toIntOrNull() ?: 0
-    val validGuests = campsite?.let {
-        guestCount in 1..it.getOccupancy()
-    } ?: false
-
     val start = state.selectedStartDateMillis
     val end = state.selectedEndDateMillis
+    val dateProblem = if (firstFree == null) BookingRules.NO_FREE_DAYS
+    else BookingRules.dateProblem(lottery, ranges, reservations, start, end, today)
 
-    val datesAvailable = start != null && end != null &&
-            isDateRangeAvailable(
-                CampsiteForm.millisToDate(start),
-                CampsiteForm.millisToDate(end),
-                bookedReservations
-        )
-
-    val valid = start != null &&
-            end != null &&
-            lottery.isWithinBookingPeriod(start, end) &&
-            datesAvailable &&
-            !availabilityLoading &&
-            !availabilityError &&
-            rulesAgreed &&
-            validGuests
+    var choosingGuests by remember { mutableStateOf(false) }
+    var guests by remember { mutableStateOf("1") }
+    var rulesAgreed by remember { mutableStateOf(false) }
+    val guestProblem = BookingRules.guestProblem(guests, campsite.getOccupancy(), rulesAgreed)
 
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     // Booking review for US 01.04.02
     var pendingReservation by remember { mutableStateOf<Reservation?>(null) }
     val pending = pendingReservation
-    val selectedCampsite = campsite
 
-    if (pending != null && selectedCampsite != null) {
-        val nights = ((end!! - start!!) / 86_400_000L) + 1
-        val subtotal = nights * selectedCampsite.getPricePerNight()
-        val gst = subtotal * 0.05
+    if (pending != null && start != null && end != null) {
+        // Step 3: the review
+        val nights = ((end - start) / 86_400_000L) + 1
+        val subtotal = nights * campsite.getPricePerNight()
 
         BookCampsiteDialog(
-            campsite = selectedCampsite,
+            campsite = campsite,
             reservation = pending,
             nights = nights,
             subtotal = subtotal,
-            gst = gst,
+            gst = subtotal * 0.05,
             saving = saving,
             error = error,
             onBook = {
-                if (!valid) {
+                if (dateProblem != null) {
+                    // somebody took the dates while this was open
                     pendingReservation = null
-                    error = "Please select available dates."
+                    choosingGuests = false
                 } else {
                     saving = true
                     error = ""
-
-                    ReservationRepository.save(pending) { saved ->
+                    save(pending) { saved ->
                         saving = false
-
                         if (saved != null) {
                             pendingReservation = null
                             onReserved(saved)
                         } else {
-                            error = "Could not reserve, try again."
+                            error = "Could not reserve. The dates may have just been taken, please check and try again."
                         }
                     }
                 }
@@ -580,107 +603,108 @@ private fun BookingPeriodPicker(
                 error = ""
             }
         )
-
         return
     }
 
+    if (choosingGuests && dateProblem == null && start != null && end != null) {
+        // Step 2: guests and rules
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Guests and rules") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text("${CampsiteForm.millisToDate(start)} to ${CampsiteForm.millisToDate(end)}", fontWeight = FontWeight.Bold)
+                    // Guest input for US 01.05.01
+                    OutlinedTextField(
+                        value = guests,
+                        onValueChange = { typed -> if (typed.all { it.isDigit() }) guests = typed },
+                        label = { Text("Number of guests") },
+                        supportingText = { Text("Maximum guests: ${campsite.getOccupancy()}") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("guests_field")
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { rulesAgreed = !rulesAgreed }
+                    ) {
+                        Checkbox(
+                            checked = rulesAgreed,
+                            onCheckedChange = { rulesAgreed = it },
+                            modifier = Modifier.testTag("rules_checkbox")
+                        )
+                        Text("I have read and agree to the campsite rules", fontSize = 14.sp)
+                    }
+                    if (guestProblem != null) {
+                        Text(guestProblem, color = Color(0xFFB3261E), modifier = Modifier.testTag("booking_problem"))
+                    }
+                    Text("Campsite Rules & Policies", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                    Text(campsite.getRules(), fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = guestProblem == null,
+                    onClick = {
+                        val nights = ((end - start) / 86_400_000L) + 1
+                        pendingReservation = Reservation(
+                            entrantId = entrantId,
+                            lotteryId = lottery.id,
+                            campsiteId = campsiteId,
+                            startDate = CampsiteForm.millisToDate(start),
+                            endDate = CampsiteForm.millisToDate(end),
+                            createdAt = System.currentTimeMillis(),
+                            guests = guests.toInt(),
+                            rulesAgreed = rulesAgreed,
+                            totalCost = nights * campsite.getPricePerNight() * 1.05
+                        )
+                    },
+                    modifier = Modifier.testTag("booking_continue")
+                ) { Text("Continue to booking", color = if (guestProblem == null) AppGreen else Color.Gray) }
+            },
+            dismissButton = {
+                TextButton(onClick = { choosingGuests = false }) { Text("Back", color = AppGreen) }
+            },
+            containerColor = Color.White,
+            titleContentColor = Color.DarkGray,
+            textContentColor = Color.DarkGray
+        )
+        return
+    }
+
+    // Step 1: the days
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                enabled = valid && !saving,
-                onClick = {
-                    if (start != null && end != null && lottery.isWithinBookingPeriod(start, end)) {
-                        val nights = ((end - start) / 86_400_000L) + 1
-                        val subtotal = nights * (campsite?.getPricePerNight() ?: 0.0)
-                        val gst = subtotal * 0.05
-                        val totalCost = subtotal + gst
-                        val reservation = Reservation(
-                            entrantId = entrantId,
-                            lotteryId = lottery.id,
-                            campsiteId = selectedCampsiteId,
-                            startDate = CampsiteForm.millisToDate(start),
-                            endDate = CampsiteForm.millisToDate(end),
-                            createdAt = System.currentTimeMillis(),
-                            guests = guestCount,
-                            rulesAgreed = rulesAgreed,
-                            totalCost = totalCost
-                        )
-                        pendingReservation = reservation
-                    }
-                }
-            ) {
-                Text("Continue to booking", color = if (valid) AppGreen else Color.Gray)
-            }
+                enabled = dateProblem == null,
+                onClick = { choosingGuests = true },
+                modifier = Modifier.testTag("booking_next")
+            ) { Text("Next", color = if (dateProblem == null) AppGreen else Color.Gray) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = AppGreen) } }
     ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Column {
             Text(
                 "Booking period: " + WaitlistHelper.bookingPeriodText(lottery),
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp).testTag("booking_period_text")
             )
-            if (error.isNotEmpty()) {
-                Text(error, color = Color(0xFFB3261E), modifier = Modifier.padding(horizontal = 24.dp))
+            if (ranges.isNotEmpty()) {
+                Text("Campsite open: " + datesText(ranges), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 24.dp))
             }
+            Text(
+                dateProblem ?: "${CampsiteForm.millisToDate(start ?: 0L)} to ${CampsiteForm.millisToDate(end ?: 0L)}",
+                color = if (dateProblem == null) AppGreen else Color(0xFFB3261E),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).testTag("booking_problem")
+            )
             DateRangePicker(
                 state = state,
-                modifier = Modifier.height(460.dp),
-                showModeToggle = false
+                modifier = Modifier.weight(1f),
+                showModeToggle = false,
+                title = null,
+                headline = null
             )
-
-            // Guest input for US 01.05.01
-            OutlinedTextField(
-                value = guests,
-                onValueChange = { guests = it },
-                label = { Text("Number of guests") },
-                supportingText = {
-                    Text("Maximum guests: ${campsite?.getOccupancy() ?: 0}")
-                },
-                isError = !validGuests,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
-            )
-
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Text(
-                    text = "Campsite Rules & Policies",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = rulesText,
-                    fontSize = 13.sp,
-                    color = Color.DarkGray
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { rulesAgreed = !rulesAgreed }
-                ) {
-                    Checkbox(
-                        checked = rulesAgreed,
-                        onCheckedChange = { rulesAgreed = it },
-                        modifier = Modifier.testTag("rules_checkbox")
-                    )
-                    Text(
-                        text = "I have read and agree to the campsite rules",
-                        fontSize = 14.sp,
-                        color = Color.Black,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                }
-            }
         }
     }
 }

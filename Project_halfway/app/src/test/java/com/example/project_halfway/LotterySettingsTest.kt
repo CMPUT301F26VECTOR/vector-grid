@@ -10,11 +10,10 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-// Tests for the owner's lottery settings:
-// US 02.04.03 registration period, US 02.04.04 booking period,
-// US 02.04.05 number of winners, US 02.04.07 waiting list limit.
-// Only uses the Lottery class, so it runs on the computer.
-
+/**
+ * Unit tests for the checks on a lottery's settings (US 02.04.03, 02.04.04,
+ * 02.04.05, 02.04.07).
+ */
 class LotterySettingsTest {
 
     private val oneDay = 24 * 60 * 60 * 1000L
@@ -132,11 +131,22 @@ class LotterySettingsTest {
     }
 
     @Test
-    fun bookingStartsOnTheDayRegistrationCloses_allowed() {
+    fun bookingStartsOnTheDayRegistrationCloses_error() {
         val closeDay = LocalDate.of(2027, 6, 10)
         val l = lottery(
             endDate = closeDay.atTime(18, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
             bookingStartDate = calendarMillis(closeDay),
+            bookingEndDate = calendarMillis(closeDay.plusDays(2))
+        )
+        assertEquals("The booking period can't start before registration closes.", errorOf(l))
+    }
+
+    @Test
+    fun bookingStartsTheDayAfterRegistrationCloses_allowed() {
+        val closeDay = LocalDate.of(2027, 6, 10)
+        val l = lottery(
+            endDate = closeDay.atTime(18, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
+            bookingStartDate = calendarMillis(closeDay.plusDays(1)),
             bookingEndDate = calendarMillis(closeDay.plusDays(2))
         )
         assertNull(errorOf(l))
@@ -149,13 +159,13 @@ class LotterySettingsTest {
         val close = ZonedDateTime.of(2027, 6, 10, 23, 30, 0, 0, edmonton).toInstant().toEpochMilli()
         val l = lottery(
             endDate = close,
-            bookingStartDate = calendarMillis(LocalDate.of(2027, 6, 10)),
+            bookingStartDate = calendarMillis(LocalDate.of(2027, 6, 11)),
             bookingEndDate = calendarMillis(LocalDate.of(2027, 6, 12))
         )
 
-        // For an owner in Edmonton, booking can start June 10 (the day registration closes)
+        // For an owner in Edmonton, booking can start June 11 (the day after registration closes)
         assertNull(l.firstSettingsError(now = beforeRegistration, zone = edmonton))
-        // In UTC registration closes June 11, so June 10 would be too early
+        // In UTC registration closes June 11, so June 11 is too early
         assertEquals(
             "The booking period can't start before registration closes.",
             l.firstSettingsError(now = beforeRegistration, zone = ZoneOffset.UTC)

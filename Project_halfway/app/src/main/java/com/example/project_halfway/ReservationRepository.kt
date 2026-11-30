@@ -1,5 +1,7 @@
 package com.example.project_halfway
 
+import com.google.firebase.firestore.Source
+
 /**
  * Saves and loads lottery winners' reservations in the Firestore
  * "reservations" collection (US 02.04.04), and loads the draw notifications
@@ -9,7 +11,8 @@ package com.example.project_halfway
  * The owner loads the reservations for their campsites with getForCampsites
  * (US 02.06.01, 02.07.01, 02.07.02, 02.07.03).
  *
- * Outstanding issues: no cancel or delete yet (US 01.07.01).
+ * Outstanding issues: if the phone loses its connection between saving a
+ * reservation and checking it again, an overlapping one could stay.
  */
 object ReservationRepository {
 
@@ -73,6 +76,10 @@ object ReservationRepository {
     /**
      * Cancels an entrant's active reservation (US 01.07.01).
      * Only the signed-in entrant can cancel their own reservation.
+     *
+     * @param reservationId the reservation's id
+     * @param entrantId the signed in entrant's id
+     * @param onDone gets true once it is cancelled, false if it failed or isn't allowed
      */
     fun cancelReservation(
         reservationId: String,
@@ -126,22 +133,58 @@ object ReservationRepository {
     }
 
     /**
-     * Saves a new reservation.
+     * Saves a new reservation. The dates are checked on the server before and after
+     * saving, so two winners can't keep the same dates, and a win is used only once.
+     * If two save at the same moment, at least one of them is removed again.
      *
      * @param reservation the reservation to save
-     * @param onDone gets the saved reservation (with its id), or null if saving failed
+     * @param onDone gets the saved reservation (with its id), or null if it is blocked or saving failed
      */
     fun save(reservation: Reservation, onDone: (Reservation?) -> Unit) {
         val document = reservations().document()
-        document.set(Reservation.toMap(reservation))
-            .addOnSuccessListener {
-                // Parneet: tell the entrant their reservation is confirmed (US 01.05.02)
-                NotificationRepository.send(EntrantNotification.forReservation(reservation, System.currentTimeMillis()))
-                onDone(reservation.copy(id = document.id))
+        val wanted = reservation.copy(id = document.id)
+
+        isBlocked(wanted) { blocked ->
+            if (blocked != false) {
+                onDone(null)
+                return@isBlocked
+            }
+            document.set(Reservation.toMap(wanted))
+                .addOnSuccessListener {
+                    // Look again: whoever saves second always sees the first one, and gives way
+                    isBlocked(wanted) { blockedNow ->
+                        if (blockedNow == true) {
+                            document.delete().addOnCompleteListener { onDone(null) }
+                        } else {
+                            // Parneet: tell the entrant their reservation is confirmed (US 01.05.02)
+                            NotificationRepository.send(EntrantNotification.forReservation(wanted, System.currentTimeMillis()))
+                            onDone(wanted)
+                        }
+                    }
+                }
+                .addOnFailureListener {
+                    println("Saving the reservation failed: ${it.message}")
+                    onDone(null)
+                }
+        }
+    }
+
+    // Asks the server whether another reservation blocks this one; null if it couldn't be checked
+    private fun isBlocked(wanted: Reservation, onResult: (Boolean?) -> Unit) {
+        reservations().whereEqualTo("campsiteId", wanted.campsiteId).get(Source.SERVER)
+            .addOnSuccessListener { atCampsite ->
+                reservations().whereEqualTo("entrantId", wanted.entrantId).get(Source.SERVER)
+                    .addOnSuccessListener { byEntrant ->
+                        val others = (atCampsite.documents + byEntrant.documents).mapNotNull { d ->
+                            d.data?.let { Reservation.fromMap(d.id, it) }
+                        }
+                        onResult(isBlockedBy(wanted, others))
+                    }
+                    .addOnFailureListener { onResult(null) }
             }
             .addOnFailureListener {
-                println("Saving the reservation failed: ${it.message}")
-                onDone(null)
+                println("Checking the dates failed: ${it.message}")
+                onResult(null)
             }
     }
 
@@ -230,6 +273,9 @@ object ReservationRepository {
     /**
      * Loads reservations for a campsite so entrants can
      * see which dates are already booked (US 01.04.01).
+     *
+     * @param campsiteId the campsite's id
+     * @param onResult gets its reservations that aren't called off, or null if loading failed
      */
     fun getForCampsite(
         campsiteId: String,
@@ -274,6 +320,11 @@ object ReservationRepository {
      *
      *  OpenAI. (2026). ChatGPT [Large language model].
      *  https://chatgpt.com/
+     *
+     * @param campsiteId the campsite's id
+     * @param onResult gets its reservations that aren't called off now and after every
+     * change, or null if loading failed
+     * @return call remove() on it to stop listening; null if campsiteId is blank
      */
     fun listenForCampsiteReservations(
         campsiteId: String,
@@ -414,7 +465,7 @@ object ReservationRepository {
             "status" to Reservation.STATUS_REJECTED,
             "cancelledAt" to System.currentTimeMillis()
         )
-        reservations().document(reservationId).update(updates)
+        FirebaseSecurity.ownerDb.collection("reservations").document(reservationId).update(updates)
             .addOnSuccessListener {
                 // Notify the entrant in the "notifications" collection
                 val notification = mapOf(
@@ -423,7 +474,7 @@ object ReservationRepository {
                     "type" to "rejected",
                     "sentAt" to System.currentTimeMillis()
                 )
-                notifications().add(notification)
+                FirebaseSecurity.ownerDb.collection("notifications").add(notification)
                     .addOnSuccessListener { onDone(true) }
                     .addOnFailureListener { onDone(true) } // Succeeds even if notification write fails
             }

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.google.firebase.messaging.FirebaseMessaging
@@ -84,6 +85,7 @@ fun LotterySection(campsiteId: String) {
         waitingListSize = count,
         daysLeft = current.getDaysLeft(System.currentTimeMillis()),
         message = message,
+        lotteryName = current.name,
         onJoin = {
             if (entrantId == "") {
                 message = "Please sign in first"
@@ -149,6 +151,7 @@ fun LotterySection(campsiteId: String) {
  * @param message text shown under the button, or "" for none
  * @param onJoin called when Join is pressed
  * @param onLeave called when Leave is pressed
+ * @param lotteryName the owner's name for the lottery, or "" to show none (US 02.04.06)
  */
 @Composable
 fun LotteryButton(
@@ -157,9 +160,13 @@ fun LotteryButton(
     daysLeft: Int,
     message: String,
     onJoin: () -> Unit,
-    onLeave: () -> Unit
+    onLeave: () -> Unit,
+    lotteryName: String = ""
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+        if (lotteryName.isNotBlank()) {
+            Text(lotteryName, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("lottery_name"))
+        }
         Text("Lottery is open", style = MaterialTheme.typography.titleMedium)
         Text("Days left: $daysLeft")
         Text("People on waiting list: $waitingListSize")
@@ -187,6 +194,7 @@ fun LotteryButton(
     }
 }
 
+/** Android Studio preview of an open lottery the entrant hasn't joined. */
 @Preview(showBackground = true)
 @Composable
 fun LotteryButtonPreview() {

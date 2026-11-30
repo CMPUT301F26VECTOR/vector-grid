@@ -1,5 +1,7 @@
 package com.example.project_halfway
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -30,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -95,36 +96,21 @@ fun CampsiteDetailedCard(
     actionArea: (@Composable () -> Unit)? = null
 ) {
 
+    LightStatusBarIcons()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xff566C11))
+            .statusBarsPadding()
+            .navigationBarsPadding()
             // scrolls, so a long description or the lottery section never gets cut off
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Header Bar
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp)
-                .clickable(onClick = onBackClick)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.White,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.padding(start = 12.dp))
-            Text(
-                text = "Details",
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+        // Top header, the same as the other green screens
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            GreenScreenHeader(title = "Details", onBackClick = onBackClick)
         }
 
         Spacer(modifier = Modifier.height(10.dp))

@@ -101,4 +101,41 @@ class EditLotteryTest {
         assertEquals(false, fields.containsKey("waitingList"))
         assertEquals(false, fields.containsKey("winners"))
     }
+
+    @Test
+    fun aDrawWhileTheFormIsOpenBlocksTheSave() {
+        val changes = lotteryChanges(settings, listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(), changes))
+        assertEquals(false, canWriteLotteryEdit(lottery(drawn = true), changes))
+        assertEquals(false, canWriteLotteryEdit(null, changes))
+    }
+
+    @Test
+    fun entrantsWhoJoinedWhileTheFormIsOpenAreCounted() {
+        val changes = lotteryChanges(settings.copy(waitlistCapacity = "2"), listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2")), changes))
+        assertEquals(false, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2", "e3")), changes))
+    }
+
+    @Test
+    fun noLimitMeansAnyNumberMayBeWaiting() {
+        val changes = lotteryChanges(settings.copy(waitlistCapacity = ""), listOf("camp1"), zone)
+        assertEquals(true, canWriteLotteryEdit(lottery(waiting = listOf("e1", "e2", "e3")), changes))
+    }
+
+    @Test
+    fun theNameCanBeChangedAndCleared() {
+        val named = Lottery("lot1", "camp1", 1L, 2L, name = "Summer weekend")
+        assertEquals("Summer weekend", lotterySettingsFrom(named, zone).name)
+        assertEquals("Fall trip", lotteryChanges(settings.copy(name = " Fall trip "), listOf("camp1"), zone)["name"])
+        // null means "delete this field"
+        assertNull(lotteryChanges(settings.copy(name = ""), listOf("camp1"), zone)["name"])
+    }
+
+    @Test
+    fun theNameSurvivesFirestore_andOldLotteriesHaveNone() {
+        val map = LotteryRepository.toMap(Lottery("lot1", "camp1", 1L, 2L, name = "Summer weekend"))
+        assertEquals("Summer weekend", LotteryRepository.fromMap("lot1", map).name)
+        assertEquals("", LotteryRepository.fromMap("old", emptyMap()).name)
+    }
 }

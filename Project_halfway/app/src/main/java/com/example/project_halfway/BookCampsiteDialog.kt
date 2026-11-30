@@ -11,6 +11,18 @@ import java.util.Locale
 /**
  * US 01.04.02 - Displays the booking details
  * before the entrant confirms their reservation.
+ *
+ * Outstanding issues: none known.
+ *
+ * @param campsite the campsite being reserved
+ * @param reservation the reservation that is about to be saved
+ * @param nights how many nights are charged
+ * @param subtotal the price before tax
+ * @param gst the tax
+ * @param saving true while it is being saved; turns the buttons off
+ * @param error shown under the total, or "" for none
+ * @param onBook called when Book now is pressed
+ * @param onBack called when Back is pressed
  */
 @Composable
 fun BookCampsiteDialog(

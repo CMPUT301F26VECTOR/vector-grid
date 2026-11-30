@@ -1,9 +1,8 @@
 package com.example.project_halfway
 
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Filter
 
 /**
@@ -23,23 +22,29 @@ import com.google.firebase.firestore.Filter
  *     bookingStartDate : timestamp or ms          missing means not set (US 02.04.04)
  *     bookingEndDate   : timestamp or ms          missing means not set (US 02.04.04)
  *     waitlistCapacity : 50                       missing means no limit (US 02.04.07)
+ *     name             : "Summer weekend"         missing means no name (US 02.04.06)
  *
  * How two people at once are handled:
  * - Join and leave use arrayUnion / arrayRemove, so nobody overwrites anyone else.
- * - Joining a lottery with a waiting list limit uses a transaction, so the limit holds.
+ * - Joining uses a transaction, so nobody joins a closed lottery and a limit holds.
  * - The draw uses a transaction too, so two phones can't both draw the same lottery.
  * - The draw also writes a "won" or "notSelected" notification for every entrant (LotteryResultNotification).
  *
  * Which login is used:
- * - Entrant side (save, join, leave, getById, removeFromAllWaitingLists) uses FirebaseSecurity.db.
- * - Owner side (getLotteriesForCampsite, updateCampsites, drawIfDue, getEntrantNames) uses ownerDb.
+ * - Entrant side (join, leave, getById, removeFromAllWaitingLists) uses FirebaseSecurity.db.
+ * - Owner side (save, getLotteriesForCampsite, updateCampsites, drawIfDue, getEntrantNames) uses ownerDb.
  *
  * Used for US 01.01.06, 01.02.01, 01.02.02, 01.08.01 (entrant side) and
  * US 02.04.01, 02.04.02, 02.04.04, 02.04.07, 02.05.01, 02.09.01 (owner side).
  *
- * Outstanding issues: lotteries can't be deleted yet, and the draw only runs
- * when the owner opens the lottery's waitlist screen after registration
- * closes, not on a server timer (see drawIfDue).
+ * When the draw runs (US 02.05.01):
+ * - drawDueForOwner: when an owner signs in, every lottery of theirs that is due
+ * - drawIfDue: when the owner opens a lottery's waitlist screen
+ * - forceDraw: when an admin presses Draw now on AdminLotteriesScreen
+ * All three use the same random draw, records and notifications, in a transaction.
+ *
+ * Outstanding issues: lotteries can't be deleted yet, and there is no server
+ * timer, so a due draw waits until its owner or an admin opens the app.
  *
  *
  * **AI assistance (Parneet Kaur):** part of this code was written with Claude; Parneet tested it and checked that it works.
@@ -54,16 +59,14 @@ object LotteryRepository {
 
     private fun ownerLotteries() = FirebaseSecurity.ownerDb.collection("lotteries")
 
-    // ---------- entrant side ----------
- 
     /**
-     * Saves a lottery (US 02.04.01). If it has no id, Firestore makes a new one.
+     * Saves a lottery as the owner (US 02.04.01). If it has no id, Firestore makes a new one.
      *
      * @param lottery the lottery to save
      * @param onDone gets true once it is saved, false if it failed (optional, so save(lottery) still works)
      */
     fun save(lottery: Lottery, onDone: (Boolean) -> Unit = {}) {
-        val document = if (lottery.id == "") lotteries().document() else lotteries().document(lottery.id)
+        val document = if (lottery.id == "") ownerLotteries().document() else ownerLotteries().document(lottery.id)
 
         document.set(toMap(lottery))
             .addOnSuccessListener {
@@ -75,6 +78,8 @@ object LotteryRepository {
                 onDone(false)
             }
     }
+
+    // ---------- entrant side ----------
 
     /**
      * Finds the lottery that is open right now for a campsite (US 01.01.06).
@@ -116,49 +121,18 @@ object LotteryRepository {
     /**
      * Adds the entrant to the waiting list in Firestore (US 01.02.01).
      *
-     * - No waiting list limit: a plain arrayUnion. This also works offline (sent when the phone reconnects).
-     * - With a limit (US 02.04.07): a transaction, so the limit holds even if two people press Join at once. This needs a connection.
-     *
-     * The phone's saved copy of the lottery tells which kind it is. With no saved
-     * copy, the transaction is used to be safe.
+     * It runs in a transaction that reads the lottery again, so nobody can join after
+     * it closes or is drawn, and a limit (US 02.04.07) holds even if two people press
+     * Join at once. It needs a connection.
      *
      * @param lotteryId the lottery's id
      * @param entrantId the entrant's id
      * @param onDone gets true if they joined, false if it failed or they can't join
-     * (closed, already joined, or the list is full)
+     * (closed, drawn, already joined, or the list is full)
      */
     fun joinWaitingList(lotteryId: String, entrantId: String, onDone: (Boolean) -> Unit) {
         val document = lotteries().document(lotteryId)
 
-        document.get(Source.CACHE)
-            .addOnSuccessListener { cached ->
-                val data = cached.data
-                if (data != null && fromMap(lotteryId, data).waitlistCapacity == null) {
-                    joinWithoutLimit(document, entrantId, onDone)
-                } else {
-                    joinWithLimit(document, lotteryId, entrantId, onDone)
-                }
-            }
-            .addOnFailureListener {
-                joinWithLimit(document, lotteryId, entrantId, onDone)
-            }
-    }
-
-    private fun joinWithoutLimit(document: DocumentReference, entrantId: String, onDone: (Boolean) -> Unit) {
-        document.update("waitingList", FieldValue.arrayUnion(entrantId))
-            .addOnSuccessListener { onDone(true) }
-            .addOnFailureListener {
-                println("Join failed: ${it.message}")
-                onDone(false)
-            }
-    }
-
-    private fun joinWithLimit(
-        document: DocumentReference,
-        lotteryId: String,
-        entrantId: String,
-        onDone: (Boolean) -> Unit
-    ) {
         FirebaseSecurity.db.runTransaction { transaction ->
             val data = transaction.get(document).data
             if (data == null) {
@@ -168,7 +142,7 @@ object LotteryRepository {
                 if (lottery.isOnWaitingList(entrantId)) {
                     true
                 } else {
-                    val allowed = lottery.joinWaitingList(entrantId, System.currentTimeMillis())
+                    val allowed = !lottery.isDrawn && lottery.joinWaitingList(entrantId, System.currentTimeMillis())
                     if (allowed) {
                         transaction.update(document, "waitingList", FieldValue.arrayUnion(entrantId))
                     }
@@ -316,9 +290,92 @@ object LotteryRepository {
      * @param onDone gets the lottery after this (drawn or not), or null if it couldn't be loaded
      */
     fun drawIfDue(lotteryId: String, onDone: (Lottery?) -> Unit) {
-        val document = ownerLotteries().document(lotteryId)
+        runDraw(
+            lotteryId,
+            FirebaseSecurity.ownerDb,
+            { lottery, now -> lottery.drawWinners(now) },
+            { _, _ -> emptyMap() },
+            onDone
+        )
+    }
 
-        FirebaseSecurity.ownerDb.runTransaction { transaction ->
+    /**
+     * Draws every lottery of an owner whose registration has closed, when the
+     * owner signs in (US 02.05.01). Each one goes through drawIfDue, so it is
+     * recorded and notified the same way and can't be drawn twice.
+     *
+     * @param ownerId the signed in owner's id
+     * @param loadCampsites loads the owner's campsites; Firestore by default, replaced in tests
+     * @param loadLotteries loads a campsite's lotteries; Firestore by default, replaced in tests
+     * @param draw draws one lottery; drawIfDue by default, replaced in tests
+     */
+    fun drawDueForOwner(
+        ownerId: String,
+        loadCampsites: (String, (List<CampsiteModel>) -> Unit) -> Unit = { id, onResult ->
+            CampsiteRepository.getByOwner(id, onResult = onResult)
+        },
+        loadLotteries: (String, (List<Lottery>) -> Unit) -> Unit = { id, onResult ->
+            getLotteriesForCampsite(id, onResult)
+        },
+        draw: (String) -> Unit = { id -> drawIfDue(id) {} }
+    ) {
+        if (ownerId.isBlank()) return
+
+        // A lottery can have several of the owner's campsites, so remember which were asked for
+        val asked = mutableSetOf<String>()
+        loadCampsites(ownerId) { campsites ->
+            for (campsite in campsites) {
+                loadLotteries(campsite.getId()) { found ->
+                    for (lottery in dueLotteries(found, System.currentTimeMillis())) {
+                        if (asked.add(lottery.id)) draw(lottery.id)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Picks the lotteries whose draw is due: registration has closed and nobody
+     * has drawn yet. Ones with no closing date saved are left alone.
+     *
+     * @param lotteries lotteries in any order
+     * @param now the current time in milliseconds
+     * @return the ones to draw
+     */
+    fun dueLotteries(lotteries: List<Lottery>, now: Long): List<Lottery> =
+        lotteries.filter { it.endDate > 0L && it.isDrawDue(now) }
+
+    /**
+     * Draws a lottery now, for the admin's Draw now button (US 02.05.01). Works
+     * like drawIfDue, with the same random draw, records and notifications. If
+     * registration is still open, it also closes at this moment.
+     *
+     * @param lotteryId the lottery's id
+     * @param db the database session to draw with (the admin's)
+     * @param onDone gets the lottery after this (its isDrawn says whether it was
+     * drawn), or null if it couldn't be loaded or saved
+     */
+    fun forceDraw(lotteryId: String, db: FirebaseFirestore, onDone: (Lottery?) -> Unit) {
+        runDraw(
+            lotteryId,
+            db,
+            { lottery, now -> lottery.forceDraw(now) },
+            { lottery, now -> if (lottery.isActive(now)) mapOf("endDate" to now) else emptyMap() },
+            onDone
+        )
+    }
+
+    // One draw in a transaction: draw tries it, and extraFields are saved along with the result
+    private fun runDraw(
+        lotteryId: String,
+        db: FirebaseFirestore,
+        draw: (Lottery, Long) -> Boolean,
+        extraFields: (Lottery, Long) -> Map<String, Any>,
+        onDone: (Lottery?) -> Unit
+    ) {
+        val document = db.collection("lotteries").document(lotteryId)
+
+        db.runTransaction { transaction ->
             val snapshot = transaction.get(document)
             val data = snapshot.data
             if (data == null) {
@@ -326,19 +383,19 @@ object LotteryRepository {
             } else {
                 val lottery = fromMap(snapshot.id, data)
                 val now = System.currentTimeMillis()
-                if (lottery.drawWinners(now)) {
+                if (draw(lottery, now)) {
                     transaction.update(
                         document,
                         mapOf(
                             "winners" to lottery.winners,
                             "notSelected" to lottery.notSelected,
                             "drawn" to true
-                        )
+                        ) + extraFields(lottery, now)
                     )
  
                     for (notification in LotteryResultNotification.forDraw(lottery, now)) {
                         transaction.set(
-                            FirebaseSecurity.ownerDb.collection("notifications").document(),
+                            db.collection("notifications").document(),
                             LotteryResultNotification.toMap(notification)
                         )
                     }
@@ -428,6 +485,9 @@ object LotteryRepository {
         if (capacity != null) {
             map["waitlistCapacity"] = capacity
         }
+        if (lottery.name.isNotBlank()) {
+            map["name"] = lottery.name
+        }
         return map
     }
 
@@ -470,7 +530,8 @@ object LotteryRepository {
             bookingStartDate = readDate(m["bookingStartDate"]),
             bookingEndDate = readDate(m["bookingEndDate"]),
             waitlistCapacity = if (capacity is Number && capacity.toInt() > 0) capacity.toInt() else null,
-            campsiteIds = campsiteIds
+            campsiteIds = campsiteIds,
+            name = m["name"] as? String ?: ""
         )
     }
 
