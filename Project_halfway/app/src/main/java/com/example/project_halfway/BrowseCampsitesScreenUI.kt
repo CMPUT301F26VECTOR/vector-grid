@@ -1,6 +1,8 @@
 
 package com.example.project_halfway
 
+import androidx.compose.material3.Button
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.activity.compose.BackHandler
@@ -39,6 +41,7 @@ private val BrowseGreen = Color(0xFF566C11)
  * US 01.01.02 - Filter by location, occupancy, and dates.
  * US 01.01.03 - Display matching campsite listings.
  * US 01.01.05 - Tapping a campsite card opens its details.
+ * WOW factor (Map view) - Opens CampsiteMapScreen, the campsites within a radius.
  * US 01.01.06, 01.02.01, 01.02.02 - The details show LotterySection, so the
  * entrant can join or leave that campsite's lottery waitlist.
  *
@@ -100,6 +103,15 @@ fun BrowseCampsitesScreenUI(
     // The campsite whose card was tapped, or null while the list is showing.
     var selectedCampsite by remember {
         mutableStateOf<CampsiteModel?>(null)
+    }
+
+    // true while the map of nearby campsites is open, and its radius (WOW factor: Map view)
+    var showMap by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var mapRadiusKm by rememberSaveable {
+        mutableStateOf(NearbyCampsites.DEFAULT_RADIUS_KM)
     }
 
     // Shown instead of the list if Firestore could not be reached.
@@ -177,6 +189,17 @@ fun BrowseCampsitesScreenUI(
                     ReviewSection(chosen.getId())
                 }
             }
+        )
+    } else if (showMap) {
+        // WOW factor: Map view. Closing a campsite's details comes back here.
+        CampsiteMapScreen(
+            campsites = campsites,
+            onBackClick = { showMap = false },
+            onCampsiteClick = { selectedCampsite = it },
+            radiusKm = mapRadiusKm,
+            onRadiusChange = { mapRadiusKm = it },
+            loading = isLoading,
+            loadError = loadError
         )
     } else if (showFilters) {
         // Display the Add Search Filters layout.
@@ -261,7 +284,16 @@ fun BrowseCampsitesScreenUI(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // WOW factor: Map view
+            Button(
+                onClick = { showMap = true },
+                colors = whiteButtonColors(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("open_map_view")
+            ) {
+                Text("Map view: campsites near you")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             // US 01.01.03: Display matching campsites.
             if (isLoading) {
